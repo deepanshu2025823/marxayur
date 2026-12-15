@@ -1,0 +1,365 @@
+[
+ {
+  "name": "Dr. Subi Sukumaran",
+  "slug": "dr-subi-sukumaran",
+  "role": "Ayurveda Physician",
+  "photo": "/uploads/2026/03/subi.jpg",
+  "qualifications": [
+   "BAMS",
+   "Master of Public Health",
+   "MBA (HR & Finance)"
+  ],
+  "specialisations": [
+   "Ayurveda",
+   "Panchakarma",
+   "Holistic Healing"
+  ],
+  "experience": "16+ years",
+  "education": [
+   "BAMS — Vaidyaratnam PS Varrier Ayurveda College, Kottakkal",
+   "Master of Public Health",
+   "MBA (HR & Finance)",
+   "'Yoga Siromani' — Yoga Teacher's Training"
+  ],
+  "expertise": [
+   "Spinal & Disc health",
+   "Musculoskeletal care",
+   "Autoimmune conditions",
+   "Metabolic disorders",
+   "Digestive health",
+   "Women's health",
+   "Geriatric care"
+  ],
+  "bio": "Dr. Subi is a dedicated Ayurvedic Practitioner and Public Health Specialist with 16+ years of clinical experience in India and the UK, specialising in personalised Ayurvedic consultations for acute and chronic health conditions. She is also a qualified Yoga Instructor.",
+  "location": "northampton",
+  "sortOrder": 1
+ },
+ {
+  "name": "Dr. Lakshmi Harikumar",
+  "slug": "dr-lakshmi-harikumar",
+  "role": "Ayurveda Physician",
+  "photo": "/uploads/2026/04/Dr-LAKSHMI.jpeg",
+  "qualifications": [
+   "BAMS",
+   "Masters of Public Health"
+  ],
+  "specialisations": [
+   "Women's Health",
+   "Ayurveda",
+   "Wellness"
+  ],
+  "experience": "7+ years",
+  "education": [
+   "BAMS — Rajiv Gandhi University of Health Sciences",
+   "Masters of Public Health, University of Northampton"
+  ],
+  "expertise": [
+   "Musculoskeletal care",
+   "Autoimmune conditions",
+   "Women's Health",
+   "Metabolic disorders",
+   "Diet & lifestyle"
+  ],
+  "bio": "Dr. Lakshmi has 7+ years of experience across India and the UK, specialising in personalised consultations integrating traditional Ayurvedic therapies with evidence-based dietary protocols. She has also trained Ayurvedic aspirants across Europe and India.",
+  "location": "northampton",
+  "sortOrder": 2
+ },
+ {
+  "name": "Dr. Shijin Kumar Kottuparambil",
+  "slug": "dr-shijin-kumar-kottuparambil",
+  "role": "Ayurveda Physician",
+  "photo": "/uploads/2026/04/Dr-Shijin.jpeg",
+  "qualifications": [
+   "BAMS",
+   "PGDY — Applied Yogic Science"
+  ],
+  "specialisations": [
+   "Panchakarma",
+   "Chronic Conditions",
+   "Lifestyle Disorders"
+  ],
+  "experience": "Since 2021",
+  "education": [
+   "BAMS — Amrita School of Ayurveda, Kerala",
+   "PGDY in Applied Yogic Science",
+   "Master's in Management, Middlesex University London"
+  ],
+  "expertise": [
+   "Ayurveda & Yogic Science",
+   "Natural Healing",
+   "Lifestyle Balance",
+   "Preventive Healthcare"
+  ],
+  "bio": "Dr. Shijin integrates Ayurveda and yogic science with a focus on natural healing and preventive healthcare. He has practiced across various states in India before joining the UK practice.",
+  "location": "northampton",
+  "sortOrder": 3
+ },
+ {
+  "name": "Dr. Sreelekshmi Subash",
+  "slug": "dr-sreelekshmi-subash",
+  "role": "Ayurveda Physician",
+  "photo": "/uploads/2026/03/WhatsApp-Image-2026-03-09-at-9.25.17-AM.jpeg",
+  "qualifications": [
+   "BAMS"
+  ],
+  "specialisations": [
+   "Holistic Healing",
+   "Ayurveda",
+   "Personalised Care"
+  ],
+  "experience": "2+ years",
+  "education": [
+   "BAMS — Government Ayurveda Medical College, Tripunithura"
+  ],
+  "expertise": [
+   "Women's Health & Prenatal Care",
+   "Ayurvedic Skin Treatments",
+   "Hormonal Balance",
+   "Stress & Anxiety"
+  ],
+  "bio": "Dr. Sreelekshmi trained in Panchakarma procedures including Vamana, Virechana, and Basti. Her internships covered community care, yoga, and rehabilitation for holistic patient recovery.",
+  "location": "northampton",
+  "sortOrder": 4
+ },
+ {
+  "name": "Dr. Aswathy Chandra Mohan",
+  "slug": "dr-aswathy-chandra-mohan",
+  "role": "Ayurveda Physician",
+  "photo": "/uploads/2026/06/Dr-Aswathy-Chandra-Mohan.png",
+  "qualifications": [
+   "BAMS",
+   "MSc Public Health (ongoing)"
+  ],
+  "specialisations": [
+   "Ayurvedic Cosmetology",
+   "Women's Health",
+   "Yoga & Lifestyle"
+  ],
+  "experience": "8+ years",
+  "education": [
+   "Bachelor of Ayurvedic Medicine and Surgery (BAMS)",
+   "MSc in Public Health (ongoing)"
+  ],
+  "expertise": [
+   "Ayurvedic Cosmetology & Skin Health",
+   "Women's Health",
+   "Therapeutic Treatments",
+   "Yoga & Lifestyle Coaching",
+   "Health Promotion & Disease Prevention"
+  ],
+  "bio": "Dr. Aswathy Chandra Mohan is a dedicated Ayurveda Physician with over 8 years of experience in delivering personalised, holistic healthcare. She holds a BAMS degree and is currently pursuing an MSc in Public Health. Her areas of expertise include Ayurvedic cosmetology, skin and women's health, therapeutic treatments, yoga, and lifestyle coaching. She is passionate about health promotion, disease prevention, and helping individuals achieve long-term wellness through authentic Ayurvedic practices.",
+  "location": "northampton",
+  "sortOrder": 5
+ },
+ {
+  "name": "Dr. Athira Cherakkara",
+  "slug": "dr-athira-cherakkara",
+  "role": "Ayurveda Practitioner & Indian Yoga Instructor",
+  "photo": "/uploads/2026/03/WhatsApp-Image-2026-03-15-at-9.45.57-PM.jpeg",
+  "qualifications": [
+   "BAMS",
+   "Certificate in Nutrition & Health",
+   "Certified Yoga Therapist"
+  ],
+  "specialisations": [
+   "Women's Wellness",
+   "Ayurveda",
+   "Yoga",
+   "Lifestyle Therapies"
+  ],
+  "experience": "10+ years",
+  "education": [
+   "BAMS",
+   "Certificate in Nutrition & Health (UK)",
+   "Certified Yoga Therapist, S-VYASA University",
+   "Member, British Assoc. of Accredited Ayurvedic Practitioners"
+  ],
+  "expertise": [
+   "Musculoskeletal & joint health",
+   "Women's health",
+   "Digestive health",
+   "Skin conditions",
+   "Stress & wellbeing",
+   "Diet & lifestyle"
+  ],
+  "bio": "Dr. Athira has 10+ years of clinical experience including international practice in the UAE under the Ministry of Health and work with an NHS mental health team in the UK. She combines Ayurveda, nutrition, and yoga to address root causes and restore balance.",
+  "location": "walsall",
+  "sortOrder": 1
+ },
+ {
+  "name": "Jyothisha N P",
+  "slug": "jyothisha-n-p",
+  "role": "Ayurveda Therapist",
+  "photo": "/uploads/2026/03/WhatsApp-Image-2026-03-09-at-9.23.17-AM-1.jpeg",
+  "qualifications": [
+   "Ayurvedic Therapist",
+   "Diploma in Panchakarma Therapy"
+  ],
+  "specialisations": [
+   "Relaxation",
+   "Rejuvenation",
+   "Well-being",
+   "Ayurvedic Therapies"
+  ],
+  "experience": "11+ years",
+  "education": [],
+  "expertise": [
+   "Panchakarma Specialist",
+   "Reflexology",
+   "Kalari Marma Therapy"
+  ],
+  "bio": "Jyothisha has 11+ years of experience, trained at Vedha Ayurveda and Nursing College and in Kalari Marma therapy at Nava Kerala Kalari School. She has practiced internationally in Kerala, Portugal, and Switzerland.",
+  "location": "walsall",
+  "sortOrder": 2
+ },
+ {
+  "name": "Subish",
+  "slug": "subish",
+  "role": "Ayurveda Therapist",
+  "photo": "/uploads/2026/03/WhatsApp-Image-2026-03-09-at-9.23.17-AM.jpeg",
+  "qualifications": [
+   "Ayurvedic Therapist",
+   "Diploma in Panchakarma Therapy"
+  ],
+  "specialisations": [
+   "Kerala Panchakarma",
+   "Marma Therapy",
+   "Ayurvedic Therapies",
+   "Chronic Therapies"
+  ],
+  "experience": "20+ years",
+  "education": [],
+  "expertise": [
+   "Panchakarma Specialist",
+   "Reflexology",
+   "Kalari Marma Therapy"
+  ],
+  "bio": "Subish has 20+ years of experience, trained at Kerala Vaidyashala in 1999 and worked at the renowned Shantigiri Ayurveda Centre. He moved to the UK in 2004 and specialises in Marma therapy and Panchakarma treatments.",
+  "location": "walsall",
+  "sortOrder": 3
+ },
+ {
+  "name": "Reshma Geethakumari Rajumon",
+  "slug": "reshma-geethakumari-rajumon",
+  "role": "Ayurvedic Therapist",
+  "photo": "/uploads/2026/05/Reshma-Geethakumari-Rajumon.png",
+  "qualifications": [
+   "Ayurvedic Therapist",
+   "MSc in Sports Management"
+  ],
+  "specialisations": [
+   "Abhyangam",
+   "Shirodhara",
+   "Panchakarma",
+   "Wellness Therapies"
+  ],
+  "experience": "1+ year",
+  "education": [
+   "Training in Classical Ayurvedic Therapies — Saatwika Ayurveda Academy",
+   "MSc in Sports Management — Coventry University",
+   "Level 3 Fitness Training",
+   "First Aid & Sports Nutrition with Rehabilitation Focus"
+  ],
+  "expertise": [
+   "Abhyangam Therapy",
+   "Shirodhara Therapy",
+   "Panchakarma Therapies",
+   "Swedana Treatments",
+   "Ayurvedic Wellness Therapies",
+   "Therapeutic Support & Relaxation Care"
+  ],
+  "bio": "Reshma is an Ayurvedic Therapist trained at Saatwika Ayurveda Academy, with expertise in classical therapies including Abhyangam, Shirodhara, Panchakarma, and Swedana. She has one year of clinical experience at Kerala Ayurveda Centre, Walsall. Her MSc in Sports Management from Coventry University and qualifications in fitness training and sports nutrition bring a multidisciplinary dimension to her holistic approach to therapeutic care and wellness.",
+  "location": "walsall",
+  "sortOrder": 4
+ },
+ {
+  "name": "Dr. Prabodh Raghavan",
+  "slug": "dr-prabodh-raghavan",
+  "role": "Ayurvedic Physician & Yoga Therapy Specialist",
+  "photo": "/uploads/2026/05/Dr.-Prabodh-Raghavan.png",
+  "qualifications": [
+   "BAMS"
+  ],
+  "specialisations": [
+   "Chronic Conditions",
+   "Mental Health",
+   "Yoga Therapy"
+  ],
+  "experience": "25+ years",
+  "education": [
+   "BAMS"
+  ],
+  "expertise": [
+   "Chronic & Neurological",
+   "Mental Health",
+   "Panchakarma",
+   "Yoga Therapy",
+   "Preventive Medicine"
+  ],
+  "bio": "Founder and CEO of Ayush Ayurveda and Yoga Therapy Centre in London and Montenegro. From 2015–2025, he worked within the psychiatry team at North London NHS Foundation Trust, specialising in chronic, neurological, and mental health conditions through Ayurvedic and Yoga-based interventions.",
+  "location": "southall",
+  "sortOrder": 1
+ },
+ {
+  "name": "Dr. Neha Rani",
+  "slug": "dr-neha-rani",
+  "role": "Ayurveda Physician",
+  "photo": "/uploads/2026/10/Dr.-Neha-Rani-Info-Marx-Ayur-Oct-2026.webp",
+  "qualifications": [
+   "BAMS",
+   "MBA in Healthcare Administration",
+   "MSc in Public Health (Ongoing)"
+  ],
+  "specialisations": [
+   "Ayurveda",
+   "Panchakarma",
+   "Holistic Healing",
+   "Women’s Health",
+   "Lifestyle Diseases"
+  ],
+  "experience": null,
+  "education": [
+   "BAMS",
+   "MBA in Healthcare Administration",
+   "MSc in Public Health (Ongoing)"
+  ],
+  "expertise": [
+   "Ayurveda",
+   "Panchakarma",
+   "Holistic Healing",
+   "Women’s Health",
+   "Lifestyle Diseases"
+  ],
+  "bio": "Dr. Neha Rani is an Ayurveda Physician at Marx Ayur’s London Branch, offering personalised Ayurvedic care with a holistic approach to health and wellbeing. She holds a BAMS degree along with an MBA in Healthcare Administration and is currently pursuing an MSc in Public Health. Her areas of expertise include Ayurveda, Panchakarma, holistic healing, women’s health, and lifestyle diseases. She focuses on understanding individual health needs and providing personalised care that supports overall balance, wellbeing, and healthy living.",
+  "location": "southall",
+  "sortOrder": 2
+ },
+ {
+  "name": "Dr. Sruthi S. Mohan",
+  "slug": "dr-sruthi-s-mohan",
+  "role": "Ayurveda Practitioner",
+  "photo": "/uploads/2026/05/Dr-Sruthi.jpeg",
+  "qualifications": [
+   "BAMS",
+   "MSc Global Healthcare Management (in progress)"
+  ],
+  "specialisations": [
+   "Therapeutic Treatments",
+   "Lifestyle & Diet",
+   "Stress Management"
+  ],
+  "experience": "2+ years",
+  "education": [
+   "BAMS — Maria Ayurvedic Medical College, Kerala",
+   "MSc Global Healthcare Management (in progress), York St John University"
+  ],
+  "expertise": [
+   "Therapeutic Treatments",
+   "Lifestyle & Diet",
+   "Stress & Mental Wellbeing"
+  ],
+  "bio": "Dr. Sruthi has been practising since 2023, offering personalised consultations grounded in authentic Ayurvedic principles. Now based in the UK, she takes an individualised approach addressing specific health concerns through Ayurvedic treatments, diet, and lifestyle modifications.",
+  "location": "southall",
+  "sortOrder": 3
+ }
+]

@@ -1,0 +1,72 @@
+[
+  {
+    "slug": "walsall",
+    "name": "Walsall Branch",
+    "shortName": "Walsall, Birmingham",
+    "address": "114 Lichfield Street, Walsall, Birmingham WS1 1SZ",
+    "shortAddress": "114 Lichfield Street, WS1 1SZ",
+    "city": "Walsall",
+    "postcode": "WS1 1SZ",
+    "landline": "01922 649 494",
+    "mobile": "07792 733 248",
+    "whatsapp": "447792733248",
+    "email": "marxayur.walsall@gmail.com",
+    "hoursText": "Mon–Sun: 10:00 AM – 8:00 PM",
+    "mapEmbed": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2423.997640194103!2d-1.9767150000000007!3d52.5877359!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x4870a20fd4399121%3A0x92b7ba0f494b7244!2sIndian%20Ayurvedic%20Massage%20Centre%20%7C%20Marx%20Ayur!5e0!3m2!1sen!2sin",
+    "mapLink": "https://www.google.com/maps/search/?api=1&query=114+Lichfield+Street+Walsall+WS1+1SZ",
+    "pageHref": "/indian-ayurvedic-massage-in-walsall-uk/",
+    "lat": 52.5877359,
+    "lng": -1.976715,
+    "facilities": [
+      "Free Car Parking",
+      "Wheelchair Access"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "slug": "northampton",
+    "name": "Northampton Branch",
+    "shortName": "Northampton",
+    "address": "34 Billing Road, Northampton, NN1 5DQ",
+    "shortAddress": "34 Billing Road, NN1 5DQ",
+    "city": "Northampton",
+    "postcode": "NN1 5DQ",
+    "landline": "01604 974 737",
+    "mobile": "07766 080 179",
+    "whatsapp": "447766080179",
+    "email": "marxayur.uk@gmail.com",
+    "hoursText": "Mon–Sun: 10:00 AM – 8:00 PM",
+    "mapEmbed": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2443.285053283094!2d-0.8844281233359514!3d52.23820587198862!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x48770f21dc6b89a3%3A0x3bb3768d1c90a2ab!2sMarx%20Ayur%20Body%20Massage%20Northampton!5e0!3m2!1sen!2sin",
+    "mapLink": "https://www.google.com/maps/search/?api=1&query=34+Billing+Road+Northampton+NN1+5DQ",
+    "pageHref": "/ayurvedic-clinic-northampton-uk/",
+    "lat": 52.2382059,
+    "lng": -0.8818532,
+    "facilities": [
+      "Free Car Parking"
+    ],
+    "sortOrder": 2
+  },
+  {
+    "slug": "southall",
+    "name": "London — Southall",
+    "shortName": "Southall, London",
+    "address": "23 Beaconsfield Road, Southall, UB1 1BW",
+    "shortAddress": "23 Beaconsfield Road, Southall, UB1 1BW",
+    "city": "London",
+    "postcode": "UB1 1BW",
+    "landline": "020 3561 1327",
+    "mobile": "07983 988 172",
+    "whatsapp": "447983988172",
+    "email": null,
+    "hoursText": "Mon–Sun: 10:00 AM – 8:00 PM",
+    "mapEmbed": "https://www.google.com/maps?q=Marx%20Ayur%2C%2023%20Beaconsfield%20Road%2C%20Southall%20UB1%201BW&output=embed",
+    "mapLink": "https://www.google.com/maps/search/?api=1&query=23+Beaconsfield+Road+Southall+UB1+1BW",
+    "pageHref": "/ayurvedic-massage-london-uk/",
+    "lat": null,
+    "lng": null,
+    "facilities": [
+      "Free Car Parking"
+    ],
+    "sortOrder": 3
+  }
+]

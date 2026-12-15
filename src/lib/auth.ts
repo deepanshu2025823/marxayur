@@ -1,0 +1,164 @@
+import "server-only";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { SignJWT, jwtVerify } from "jose";
+import bcrypt from "bcryptjs";
+import { db } from "./db";
+import { ALL_PERMISSIONS } from "./permissions";
+
+export const SESSION_COOKIE = "ma_session";
+const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+
+function secret() {
+  const s = process.env.AUTH_SECRET;
+  if (!s || s.length < 32) throw new Error("AUTH_SECRET must be set (32+ chars)");
+  return new TextEncoder().encode(s);
+}
+
+export async function hashPassword(pw: string) {
+  return bcrypt.hash(pw, 12);
+}
+export async function verifyPassword(pw: string, hash: string) {
+  return bcrypt.compare(pw, hash);
+}
+
+export async function createSession(userId: number, sessionVersion: number) {
+  const token = await new SignJWT({ uid: userId, sv: sessionVersion })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .setExpirationTime(`${MAX_AGE}s`)
+    .sign(secret());
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: MAX_AGE,
+  });
+}
+
+export async function destroySession() {
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
+}
+
+export type SessionUser = {
+  id: number;
+  name: string;
+  email: string;
+  avatar: string | null;
+  roleKey: string;
+  roleName: string;
+  roleLevel: number;
+  locationId: number | null;
+  isSuperAdmin: boolean;
+  permissions: Set<string>;
+};
+
+/**
+ * Loads the logged-in user and their *effective* permissions from the DB on every request,
+ * so permission changes take effect immediately (requirement 2A).
+ */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  let payload: { uid?: number; sv?: number };
+  try {
+    ({ payload } = (await jwtVerify(token, secret())) as { payload: { uid?: number; sv?: number } });
+  } catch {
+    return null;
+  }
+  if (!payload.uid) return null;
+  const user = await db.user.findUnique({
+    where: { id: payload.uid },
+    include: {
+      role: { include: { permissions: { include: { permission: true } } } },
+      permissions: { include: { permission: true } },
+    },
+  });
+  if (!user || !user.isActive || user.sessionVersion !== payload.sv) return null;
+
+  const isSuperAdmin = user.role.key === "SUPER_ADMIN";
+  let perms: Set<string>;
+  if (isSuperAdmin) {
+    perms = new Set([...ALL_PERMISSIONS.map((p) => p.key), "permissions.manage"]);
+  } else {
+    perms = new Set(user.role.permissions.map((rp) => rp.permission.key));
+    for (const up of user.permissions) {
+      if (up.allow) perms.add(up.permission.key);
+      else perms.delete(up.permission.key);
+    }
+    perms.delete("permissions.manage");
+  }
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    avatar: user.avatar,
+    roleKey: user.role.key,
+    roleName: user.role.name,
+    roleLevel: user.role.level,
+    locationId: user.locationId,
+    isSuperAdmin,
+    permissions: perms,
+  };
+});
+
+export function can(user: SessionUser | null | undefined, perm: string) {
+  if (!user) return false;
+  return user.isSuperAdmin || user.permissions.has(perm);
+}
+
+export function canAny(user: SessionUser | null | undefined, perms: string[]) {
+  return perms.some((p) => can(user, p));
+}
+
+/** For pages: redirect to login if not signed in, or to /admin/forbidden if lacking permission. */
+export async function requireUser(perm?: string | string[]) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/admin/login/");
+  if (user.roleKey === "DOCTOR" && !perm) redirect("/doctor/");
+  if (perm) {
+    const list = Array.isArray(perm) ? perm : [perm];
+    if (!canAny(user, list)) redirect("/admin/forbidden/");
+  }
+  return user;
+}
+
+export class AuthError extends Error {
+  status: number;
+  constructor(message: string, status = 403) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** For server actions / route handlers: throws instead of redirecting. */
+export async function assertPermission(perm: string | string[]) {
+  const user = await getCurrentUser();
+  if (!user) throw new AuthError("Not signed in", 401);
+  const list = Array.isArray(perm) ? perm : [perm];
+  if (!canAny(user, list)) throw new AuthError("You do not have permission to perform this action.");
+  return user;
+}
+
+export async function clientIp() {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "").trim() || null;
+}
+
+// Simple in-memory login throttle (per instance)
+const attempts = new Map<string, { n: number; t: number }>();
+export function throttle(key: string, limit = 8, windowMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  const rec = attempts.get(key);
+  if (!rec || now - rec.t > windowMs) {
+    attempts.set(key, { n: 1, t: now });
+    return true;
+  }
+  rec.n++;
+  return rec.n <= limit;
+}

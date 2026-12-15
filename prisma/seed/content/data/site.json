@@ -1,0 +1,100 @@
+{
+  "menus": {
+    "header": [
+      { "label": "Home", "href": "/", "icon": "home" },
+      { "label": "About", "href": "/about/", "icon": "info", "children": [
+        { "label": "About Marx Ayur", "subtitle": "Our story & philosophy", "href": "/about/", "icon": "spa" },
+        { "label": "Southall Clinic", "subtitle": "London, UK", "href": "/ayurvedic-massage-london-uk/", "icon": "location_on" },
+        { "label": "Northampton Clinic", "subtitle": "Northampton, UK", "href": "/ayurvedic-clinic-northampton-uk/", "icon": "location_on" },
+        { "label": "Walsall Clinic", "subtitle": "Birmingham, UK", "href": "/indian-ayurvedic-massage-in-walsall-uk/", "icon": "location_on" }
+      ]},
+      { "label": "Treatments", "href": "/treatments/", "icon": "spa" },
+      { "label": "Specialities", "href": "/specialities/", "icon": "healing" },
+      { "label": "Our Team", "href": "/our-team/", "icon": "groups" },
+      { "label": "Gallery", "href": "/gallery/", "icon": "photo_library" },
+      { "label": "Blog", "href": "/blog/", "icon": "article" },
+      { "label": "Contact", "href": "/contact/", "icon": "call" }
+    ],
+    "footer": [
+      { "label": "Home", "href": "/", "icon": "chevron_right" },
+      { "label": "About", "href": "/about/", "icon": "chevron_right" },
+      { "label": "Treatments", "href": "/treatments/", "icon": "chevron_right" },
+      { "label": "Specialities", "href": "/specialities/", "icon": "chevron_right" },
+      { "label": "Our Team", "href": "/our-team/", "icon": "chevron_right" },
+      { "label": "Gallery", "href": "/gallery/", "icon": "chevron_right" },
+      { "label": "Blog", "href": "/blog/", "icon": "chevron_right" },
+      { "label": "Contact", "href": "/contact/", "icon": "chevron_right" }
+    ],
+    "legal": [
+      { "label": "Privacy Policy", "href": "/privacy-policy/", "icon": "privacy_tip" },
+      { "label": "Terms & Conditions", "href": "/terms-conditions/", "icon": "gavel" },
+      { "label": "Cancellation Policy", "href": "/cancellation-policy/", "icon": "event_busy" }
+    ],
+    "bottom": [
+      { "label": "Home", "href": "/", "icon": "home" },
+      { "label": "Treatments", "href": "/treatments/", "icon": "spa" },
+      { "label": "Book", "href": "/book/", "icon": "event_available", "highlight": true },
+      { "label": "Clinics", "href": "/contact/", "icon": "location_on" },
+      { "label": "Team", "href": "/our-team/", "icon": "groups" }
+    ]
+  },
+  "settings": {
+    "general": {
+      "siteName": "Marx Ayur",
+      "tagline": "Towards Perfect Health",
+      "logo": "/brand/logo.png",
+      "logoAlt": "Marx Ayur",
+      "favicon": "/favicon.ico",
+      "email": "marxayur.uk@gmail.com",
+      "footerAbout": "Authentic Kerala Ayurveda in the United Kingdom. Experience the timeless healing heritage with professionally qualified practitioners using pure traditional herbal formulations.",
+      "footerNote": "This facility provides professional, health-oriented Ayurvedic treatments only.",
+      "copyright": "© {year} Marx Ayur. All rights reserved.",
+      "credit": { "label": "A Digital Work by Outrift Media", "href": "https://outriftmedia.com/" },
+      "socials": [
+        { "icon": "facebook", "label": "Facebook", "href": "https://www.facebook.com/share/1EPgQaJPSi/?mibextid=wwXIfr" },
+        { "icon": "photo_camera", "label": "Instagram", "href": "https://www.instagram.com/_marx_ayur_/" }
+      ],
+      "newsletter": { "enabled": true, "title": "Stay Connected", "text": "Get Ayurvedic tips & wellness insights delivered to your inbox." },
+      "topBar": { "enabled": false, "text": "" },
+      "headerCta": { "label": "Book Now", "href": "/book/" },
+      "consultTitle": "Call for Consultation",
+      "whatsappFloat": true,
+      "preloader": true
+    },
+    "seo.global": {
+      "titleTemplate": "%s",
+      "defaultTitle": "Ayurvedic Clinic UK | Expert Ayurvedic Doctors & Therapists",
+      "defaultDescription": "Trusted Ayurvedic Clinic in UK with 10+ Years of Experience, Certified Practitioners, Personalized Consultation & Therapies in Northampton, Walsall & London.",
+      "defaultKeywords": "Ayurvedic clinic UK, Kerala Ayurveda, Ayurvedic massage, Abhyanga, Shirodhara, Panchakarma, Ayurvedic doctor Northampton, Ayurvedic massage Walsall, Ayurvedic massage London",
+      "defaultOgImage": "/brand/og-default.jpg",
+      "twitterHandle": "",
+      "locale": "en_GB",
+      "googleVerification": "",
+      "bingVerification": "",
+      "yandexVerification": "",
+      "pinterestVerification": "",
+      "gaId": "",
+      "gtmId": "",
+      "fbPixelId": "",
+      "robotsTxtExtra": "",
+      "noindexSite": false,
+      "organization": {
+        "name": "Marx Ayur",
+        "legalName": "Marx Ayur",
+        "logo": "/brand/logo.png",
+        "url": "https://marxayur.com",
+        "email": "marxayur.uk@gmail.com",
+        "phone": "+44 1604 974737",
+        "sameAs": ["https://www.facebook.com/share/1EPgQaJPSi/?mibextid=wwXIfr", "https://www.instagram.com/_marx_ayur_/"],
+        "priceRange": "££",
+        "medicalSpecialty": "Ayurveda"
+      },
+      "breadcrumbs": true,
+      "headScripts": "",
+      "bodyScripts": ""
+    }
+  },
+  "redirects": [
+    { "from": "/category/uncategorized/", "to": "/blog/", "statusCode": 301 }
+  ]
+}

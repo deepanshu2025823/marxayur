@@ -1,0 +1,561 @@
+// Marx Ayur — CMS + Booking System
+// Database: TiDB Cloud (MySQL protocol)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider     = "mysql"
+  url          = env("DATABASE_URL")
+  relationMode = "prisma"
+}
+
+// ───────────────────────────── Identity & RBAC ─────────────────────────────
+
+enum RoleKey {
+  SUPER_ADMIN
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+  STAFF
+  CUSTOM
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  key         String           @unique @db.VarChar(64)
+  name        String           @db.VarChar(120)
+  description String?          @db.VarChar(500)
+  level       Int              @default(10) // higher = more powerful. SUPER_ADMIN=100
+  isSystem    Boolean          @default(false)
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  key         String           @unique @db.VarChar(120) // e.g. bookings.view
+  module      String           @db.VarChar(64)
+  action      String           @db.VarChar(64)
+  label       String           @db.VarChar(160)
+  roles       RolePermission[]
+  users       UserPermission[]
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+/// Per-user override: allow=true grants, allow=false revokes (beats role)
+model UserPermission {
+  userId       Int
+  permissionId Int
+  allow        Boolean
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@index([permissionId])
+}
+
+model User {
+  id               Int              @id @default(autoincrement())
+  name             String           @db.VarChar(160)
+  email            String           @unique @db.VarChar(191)
+  phone            String?          @db.VarChar(40)
+  passwordHash     String           @db.VarChar(191)
+  avatar           String?          @db.VarChar(500)
+  roleId           Int
+  role             Role             @relation(fields: [roleId], references: [id])
+  isActive         Boolean          @default(true)
+  sessionVersion   Int              @default(1) // bump to invalidate sessions / reload perms
+  lastLoginAt      DateTime?
+  resetToken       String?          @db.VarChar(191)
+  resetTokenExpiry DateTime?
+  locationId       Int?
+  location         Location?        @relation(fields: [locationId], references: [id])
+  teamMember       TeamMember?
+  permissions      UserPermission[]
+  doctorBookings   Booking[]        @relation("DoctorBookings")
+  createdBookings  Booking[]        @relation("CreatedBookings")
+  auditLogs        AuditLog[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([roleId])
+  @@index([locationId])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String   @db.VarChar(120) // e.g. booking.status, permission.change
+  entity     String   @db.VarChar(64)
+  entityId   String?  @db.VarChar(64)
+  summary    String?  @db.VarChar(500)
+  before     Json?
+  after      Json?
+  ip         String?  @db.VarChar(64)
+  createdAt  DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ───────────────────────────── SEO ─────────────────────────────
+
+/// One row per public URL path. Every SEO data point is editable.
+model SeoMeta {
+  id                 Int      @id @default(autoincrement())
+  path               String   @unique @db.VarChar(255) // "/", "/about/", "/blog/my-post/"
+  label              String?  @db.VarChar(191)
+  title              String?  @db.VarChar(255)
+  description        String?  @db.Text
+  keywords           String?  @db.Text
+  focusKeyword       String?  @db.VarChar(191)
+  canonical          String?  @db.VarChar(500)
+  robotsIndex        Boolean  @default(true)
+  robotsFollow       Boolean  @default(true)
+  robotsAdvanced     String?  @db.VarChar(255) // e.g. max-image-preview:large
+  ogTitle            String?  @db.VarChar(255)
+  ogDescription      String?  @db.Text
+  ogImage            String?  @db.VarChar(500)
+  ogImageAlt         String?  @db.VarChar(255)
+  ogType             String?  @db.VarChar(40)
+  twitterCard        String?  @db.VarChar(40)
+  twitterTitle       String?  @db.VarChar(255)
+  twitterDescription String?  @db.Text
+  twitterImage       String?  @db.VarChar(500)
+  schemaType         String?  @db.VarChar(64) // WebPage, Article, MedicalClinic...
+  jsonLd             Json? // extra custom JSON-LD blocks
+  breadcrumbTitle    String?  @db.VarChar(191)
+  sitemapInclude     Boolean  @default(true)
+  sitemapPriority    Float    @default(0.7)
+  sitemapChangefreq  String   @default("weekly") @db.VarChar(20)
+  hreflang           Json? // [{lang, href}]
+  headScripts        String?  @db.Text
+  updatedAt          DateTime @updatedAt
+  createdAt          DateTime @default(now())
+}
+
+model Redirect {
+  id         Int      @id @default(autoincrement())
+  from       String   @unique @db.VarChar(255)
+  to         String   @db.VarChar(500)
+  statusCode Int      @default(301)
+  isActive   Boolean  @default(true)
+  hits       Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+// ───────────────────────────── Site config ─────────────────────────────
+
+/// Key/value JSON settings (general, branding, seo.global, header, footer, booking, notifications…)
+model Setting {
+  key       String   @id @db.VarChar(120)
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model MenuItem {
+  id        Int        @id @default(autoincrement())
+  menu      String     @db.VarChar(40) // header | footer | bottom | legal
+  label     String     @db.VarChar(160)
+  href      String     @db.VarChar(500)
+  icon      String?    @db.VarChar(80) // Material icon name
+  subtitle  String?    @db.VarChar(191)
+  parentId  Int?
+  parent    MenuItem?  @relation("MenuTree", fields: [parentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  children  MenuItem[] @relation("MenuTree")
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  newTab    Boolean    @default(false)
+  highlight Boolean    @default(false)
+
+  @@index([menu, sortOrder])
+  @@index([parentId])
+}
+
+model Media {
+  id        Int      @id @default(autoincrement())
+  url       String   @db.VarChar(500)
+  filename  String   @db.VarChar(255)
+  alt       String?  @db.VarChar(255)
+  title     String?  @db.VarChar(255)
+  mime      String?  @db.VarChar(100)
+  size      Int?
+  width     Int?
+  height    Int?
+  folder    String?  @db.VarChar(120)
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Content ─────────────────────────────
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Block-built page. `sections` is an ordered array of typed section objects.
+model Page {
+  id          Int           @id @default(autoincrement())
+  slug        String        @unique @db.VarChar(255) // "" = home, "specialities/hair-and-skin"
+  title       String        @db.VarChar(255)
+  template    String        @default("default") @db.VarChar(40)
+  sections    Json
+  status      PublishStatus @default(PUBLISHED)
+  showInSitemap Boolean     @default(true)
+  publishedAt DateTime?     @default(now())
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique @db.VarChar(191)
+  name        String   @db.VarChar(191)
+  description String?  @db.Text
+  posts       Post[]
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Post {
+  id           Int           @id @default(autoincrement())
+  slug         String        @unique @db.VarChar(191)
+  title        String        @db.VarChar(255)
+  excerpt      String?       @db.Text
+  content      String        @db.LongText // sanitized HTML
+  coverImage   String?       @db.VarChar(500)
+  coverAlt     String?       @db.VarChar(255)
+  author       String?       @db.VarChar(160)
+  readMinutes  Int?
+  categoryId   Int?
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  tags         String?       @db.VarChar(500)
+  faqs         Json?
+  status       PublishStatus @default(PUBLISHED)
+  isFeatured   Boolean       @default(false)
+  publishedAt  DateTime      @default(now())
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([categoryId])
+  @@index([status, publishedAt])
+}
+
+model Location {
+  id           Int            @id @default(autoincrement())
+  slug         String         @unique @db.VarChar(120)
+  name         String         @db.VarChar(160) // "Walsall Branch"
+  shortName    String         @db.VarChar(120) // "Walsall, Birmingham"
+  address      String         @db.VarChar(500)
+  shortAddress String?        @db.VarChar(255)
+  city         String?        @db.VarChar(120)
+  postcode     String?        @db.VarChar(20)
+  landline     String?        @db.VarChar(40)
+  mobile       String?        @db.VarChar(40)
+  whatsapp     String?        @db.VarChar(40)
+  email        String?        @db.VarChar(191)
+  hoursText    String?        @db.VarChar(191)
+  mapEmbed     String?        @db.Text
+  mapLink      String?        @db.VarChar(500)
+  pageHref     String?        @db.VarChar(255)
+  lat          Float?
+  lng          Float?
+  facilities   Json?
+  sortOrder    Int            @default(0)
+  isActive     Boolean        @default(true)
+  workingHours WorkingHours[]
+  blockedSlots BlockedSlot[]
+  bookings     Booking[]
+  team         TeamMember[]
+  users        User[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+}
+
+model TeamMember {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(160)
+  slug            String    @unique @db.VarChar(160)
+  role            String    @db.VarChar(191)
+  photo           String?   @db.VarChar(500)
+  qualifications  Json? // string[]
+  specialisations Json? // string[]
+  experience      String?   @db.VarChar(80)
+  education       Json? // string[]
+  expertise       Json? // string[]
+  bio             String?   @db.Text
+  locationId      Int?
+  location        Location? @relation(fields: [locationId], references: [id])
+  userId          Int?      @unique
+  user            User?     @relation(fields: [userId], references: [id])
+  sortOrder       Int       @default(0)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([locationId])
+}
+
+model Speciality {
+  id         Int      @id @default(autoincrement())
+  title      String   @db.VarChar(191)
+  subtitle   String?  @db.VarChar(191)
+  summary    String?  @db.Text // home-page short line
+  description String? @db.Text // specialities-page text
+  image      String?  @db.VarChar(500)
+  imageAlt   String?  @db.VarChar(255)
+  href       String?  @db.VarChar(255)
+  linkLabel  String?  @db.VarChar(191)
+  icon       String?  @db.VarChar(80)
+  showOnHome Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model GalleryImage {
+  id        Int      @id @default(autoincrement())
+  url       String   @db.VarChar(500)
+  alt       String?  @db.VarChar(255)
+  caption   String?  @db.VarChar(255)
+  category  String   @default("Our Centre") @db.VarChar(80)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(160)
+  avatar    String?  @db.VarChar(500)
+  rating    Int      @default(5)
+  text      String   @db.Text
+  source    String   @default("Google") @db.VarChar(60)
+  dateLabel String?  @db.VarChar(60)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Enquiry {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(160)
+  email     String?  @db.VarChar(191)
+  phone     String?  @db.VarChar(40)
+  subject   String?  @db.VarChar(255)
+  message   String   @db.Text
+  source    String?  @db.VarChar(120)
+  status    String   @default("NEW") @db.VarChar(20) // NEW | READ | REPLIED | CLOSED
+  createdAt DateTime @default(now())
+}
+
+model Subscriber {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(191)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+// ───────────────────────────── Booking system ─────────────────────────────
+
+/// Bookable service / treatment (also powers treatment cards on the site).
+model Service {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique @db.VarChar(191)
+  name        String    @db.VarChar(191)
+  subtitle    String?   @db.VarChar(191) // "Traditional Full Body Massage"
+  shortDesc   String?   @db.Text
+  fullDesc    String?   @db.Text
+  benefits    String?   @db.Text
+  category    String    @default("Specialized Therapies") @db.VarChar(120) // Signature Therapies | Specialized Therapies | Consultation
+  durationMin Int       @default(60)
+  durationLabel String? @db.VarChar(80) // "45–60 Min"
+  price       Decimal?  @db.Decimal(10, 2) // null => price on consultation
+  priceLabel  String?   @db.VarChar(80) // "Customized" / "Price on Consultation"
+  image       String?   @db.VarChar(500)
+  imageAlt    String?   @db.VarChar(255)
+  detailHref  String?   @db.VarChar(255)
+  badge       String?   @db.VarChar(60)
+  isBookable  Boolean   @default(true)
+  isFeatured  Boolean   @default(false) // shows in Signature Therapies
+  showOnHome  Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Weekly working hours per location (weekday 0=Sun..6=Sat).
+model WorkingHours {
+  id          Int      @id @default(autoincrement())
+  locationId  Int
+  location    Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  weekday     Int
+  isOpen      Boolean  @default(true)
+  openTime    String   @default("10:00") @db.VarChar(5)
+  closeTime   String   @default("20:00") @db.VarChar(5)
+  slotMinutes Int      @default(60)
+  capacity    Int      @default(2) // concurrent bookings per slot
+
+  @@unique([locationId, weekday])
+}
+
+/// Blocked dates / times (holidays, breaks). If startTime null => full day.
+model BlockedSlot {
+  id         Int       @id @default(autoincrement())
+  locationId Int?
+  location   Location? @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  date       DateTime  @db.Date
+  startTime  String?   @db.VarChar(5)
+  endTime    String?   @db.VarChar(5)
+  reason     String?   @db.VarChar(255)
+  createdAt  DateTime  @default(now())
+
+  @@index([date])
+  @@index([locationId])
+}
+
+model Customer {
+  id        Int       @id @default(autoincrement())
+  name      String    @db.VarChar(160)
+  mobile    String    @unique @db.VarChar(40)
+  email     String?   @db.VarChar(191)
+  notes     String?   @db.Text
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([name])
+  @@index([email])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  PARTIALLY_PAID
+  REFUNDED
+  FAILED
+}
+
+model Booking {
+  id            Int             @id @default(autoincrement())
+  reference     String          @unique @db.VarChar(20)
+  customerId    Int
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  serviceId     Int?
+  service       Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  serviceName   String          @db.VarChar(191) // snapshot
+  locationId    Int
+  location      Location        @relation(fields: [locationId], references: [id])
+  doctorId      Int?
+  doctor        User?           @relation("DoctorBookings", fields: [doctorId], references: [id], onDelete: SetNull)
+  date          DateTime        @db.Date
+  time          String          @db.VarChar(5) // HH:mm
+  durationMin   Int             @default(60)
+  price         Decimal?        @db.Decimal(10, 2) // booked price snapshot
+  status        BookingStatus   @default(PENDING)
+  paymentStatus PaymentStatus   @default(UNPAID)
+  customerNotes String?         @db.Text
+  internalNotes String?         @db.Text
+  source        String          @default("website") @db.VarChar(40)
+  createdById   Int?
+  createdBy     User?           @relation("CreatedBookings", fields: [createdById], references: [id], onDelete: SetNull)
+  history       BookingHistory[]
+  payments      Payment[]
+  notifications NotificationLog[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([customerId])
+  @@index([serviceId])
+  @@index([locationId, date, time])
+  @@index([doctorId])
+  @@index([status])
+  @@index([date])
+}
+
+model BookingHistory {
+  id        Int      @id @default(autoincrement())
+  bookingId Int
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  action    String   @db.VarChar(60)
+  fromValue String?  @db.VarChar(255)
+  toValue   String?  @db.VarChar(255)
+  note      String?  @db.Text
+  userId    Int?
+  userName  String?  @db.VarChar(160)
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
+}
+
+model Payment {
+  id          Int           @id @default(autoincrement())
+  bookingId   Int
+  booking     Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount      Decimal       @db.Decimal(10, 2)
+  method      String        @db.VarChar(40) // Cash | Card | Bank Transfer | Online
+  status      PaymentStatus @default(PAID)
+  transactionId String?     @db.VarChar(191)
+  note        String?       @db.VarChar(500)
+  paidAt      DateTime      @default(now())
+  recordedById Int?
+  createdAt   DateTime      @default(now())
+
+  @@index([bookingId])
+  @@index([paidAt])
+}
+
+model NotificationTemplate {
+  id        Int      @id @default(autoincrement())
+  event     String   @db.VarChar(60) // booking.received | booking.confirmed | booking.reminder | booking.rescheduled | booking.cancelled
+  channel   String   @db.VarChar(20) // EMAIL | SMS | WHATSAPP
+  subject   String?  @db.VarChar(255)
+  body      String   @db.Text
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@unique([event, channel])
+}
+
+model NotificationLog {
+  id        Int      @id @default(autoincrement())
+  bookingId Int?
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  channel   String   @db.VarChar(20)
+  event     String   @db.VarChar(60)
+  recipient String   @db.VarChar(191)
+  status    String   @db.VarChar(20) // SENT | FAILED | SKIPPED
+  error     String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([bookingId])
+}
