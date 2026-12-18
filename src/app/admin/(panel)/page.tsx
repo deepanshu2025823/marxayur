@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { can, canAny, requireUser } from "@/lib/auth";
 import { ADMIN_NAV } from "@/lib/admin-nav";
-import { bookingScope } from "@/lib/rbac-admin";
+import { bookingScope, paymentScope } from "@/lib/rbac-admin";
 import { addDays, dateStr, fmtLongDate, fmtTime12, isDateStr, londonNow, money, tmin, toDbDate } from "@/lib/booking";
 import { Badge, BOOKING_STATUS_TONE, Card, EmptyState, humanize, LinkBtn, PageHeader, StatCard } from "@/components/admin/ui";
 import { ActionButton } from "@/components/admin/client";
@@ -81,7 +81,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const dateIn = (from: string, to: string): Prisma.BookingWhereInput => (from ? { date: { gte: toDbDate(from), lte: toDbDate(to) } } : {});
   const inRange: Prisma.BookingWhereInput = { AND: [scope, dateIn(r.from, r.to)] };
   const inPrev: Prisma.BookingWhereInput | null = r.prev ? { AND: [scope, dateIn(r.prev.from, r.prev.to)] } : null;
-  const paidIn = (from: string, to: string) => ({ status: "PAID" as const, ...(from ? { paidAt: { gte: toDbDate(from), lt: toDbDate(addDays(to, 1)) } } : {}) });
+  const paidIn = (from: string, to: string) => ({ ...paymentScope(user), status: "PAID" as const, ...(from ? { paidAt: { gte: toDbDate(from), lt: toDbDate(addDays(to, 1)) } } : {}) });
   const createdIn = (from: string, to: string) => (from ? { createdAt: { gte: toDbDate(from), lt: toDbDate(addDays(to, 1)) } } : {});
 
   // Chart window & bucket size.

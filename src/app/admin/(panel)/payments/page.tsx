@@ -7,6 +7,7 @@ import { Badge, Card, EmptyState, Field, FilterBar, humanize, Input, inputCls, P
 import { SubmitButton } from "@/components/admin/client";
 import { ModalAction } from "@/components/booking/admin";
 import { paymentWhere } from "./query";
+import { bookingScope, paymentScope } from "@/lib/rbac-admin";
 import { savePayment } from "./actions";
 
 export const metadata: Metadata = { title: "Payments" };
@@ -57,14 +58,14 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
     from: sp1(raw, "from") || (raw.from === undefined ? addDays(today, -29) : ""),
     to: sp1(raw, "to") || (raw.to === undefined ? today : ""),
   };
-  const where = paymentWhere(sp);
+  const where = { AND: [paymentWhere(sp), paymentScope(user)] };
   const { page, take, skip } = parsePage(raw, 25);
   const [rows, total, byStatus, unpaid] = await Promise.all([
     db.payment.findMany({ where, include: { booking: { include: { customer: { select: { name: true } } } } }, orderBy: { paidAt: "desc" }, take, skip }),
     db.payment.count({ where }),
     db.payment.groupBy({ by: ["status"], where, _sum: { amount: true }, _count: { _all: true } }),
     db.booking.aggregate({
-      where: { paymentStatus: { in: ["UNPAID", "PARTIALLY_PAID", "PENDING"] }, status: { in: ["CONFIRMED", "COMPLETED", "RESCHEDULED"] }, ...(sp.from ? { date: { gte: toDbDate(sp.from) } } : {}) },
+      where: { ...bookingScope(user), paymentStatus: { in: ["UNPAID", "PARTIALLY_PAID", "PENDING"] }, status: { in: ["CONFIRMED", "COMPLETED", "RESCHEDULED"] }, ...(sp.from ? { date: { gte: toDbDate(sp.from) } } : {}) },
       _count: { _all: true },
       _sum: { price: true },
     }),

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { can, requireUser } from "@/lib/auth";
-import { bookingScope, hasFullBookingAccess } from "@/lib/rbac-admin";
+import { bookingScope, hasFullBookingAccess, userBranch } from "@/lib/rbac-admin";
 import { addDays, dateStr, fmtTime12, isDateStr, londonNow, mtime, tmin, toDbDate, weekdayOf } from "@/lib/booking";
 import { humanize, inputCls, LinkBtn, PageHeader } from "@/components/admin/ui";
 import { AutoFilterForm } from "@/components/admin/AutoFilterForm";
@@ -114,7 +114,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
       orderBy: [{ date: "asc" }, { time: "asc" }],
       take: 2000,
     }),
-    db.location.findMany({ where: { isActive: true }, select: { id: true, name: true, shortName: true, gcalId: true, gcalIcalUrl: true }, orderBy: { sortOrder: "asc" } }),
+    db.location.findMany({ where: { isActive: true, ...(userBranch(user) ? { id: userBranch(user)! } : {}) }, select: { id: true, name: true, shortName: true, gcalId: true, gcalIcalUrl: true }, orderBy: { sortOrder: "asc" } }),
     full ? db.user.findMany({ where: { isActive: true, role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
 

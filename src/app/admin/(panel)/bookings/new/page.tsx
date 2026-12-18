@@ -1,3 +1,4 @@
+import { userBranch } from "@/lib/rbac-admin";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { can, requireUser } from "@/lib/auth";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "New booking" };
 export default async function NewBookingPage() {
   const user = await requireUser("bookings.create");
   const [locations, services, doctors] = await Promise.all([
-    db.location.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { sortOrder: "asc" } }),
+    db.location.findMany({ where: { isActive: true, ...(userBranch(user) ? { id: userBranch(user)! } : {}) }, select: { id: true, name: true }, orderBy: { sortOrder: "asc" } }),
     db.service.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }),
     db.user.findMany({ where: { isActive: true, role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);

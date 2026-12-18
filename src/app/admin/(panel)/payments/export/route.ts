@@ -4,12 +4,13 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { csvResponse } from "@/lib/booking";
 import { paymentWhere } from "../query";
+import { paymentScope } from "@/lib/rbac-admin";
 
 export async function GET(req: Request) {
   try {
     const user = await assertPermission("payments.export");
     const sp = Object.fromEntries(new URL(req.url).searchParams);
-    const rows = await db.payment.findMany({ where: paymentWhere(sp), include: { booking: { include: { customer: true } } }, orderBy: { paidAt: "desc" }, take: 50000 });
+    const rows = await db.payment.findMany({ where: { AND: [paymentWhere(sp), paymentScope(user)] }, include: { booking: { include: { customer: true } } }, orderBy: { paidAt: "desc" }, take: 50000 });
     await audit(user, "payment.export", "payment", null, `Exported ${rows.length} payments`, null, sp);
     return csvResponse(`payments-${new Date().toISOString().slice(0, 10)}.csv`, [
       ["Paid at", "Booking", "Customer", "Service", "Amount", "Method", "Status", "Transaction ID", "Note"],

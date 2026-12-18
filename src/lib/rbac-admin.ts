@@ -9,9 +9,35 @@ import { db } from "./db";
  * EVERY booking list / detail / search / export / calendar query must AND this in.
  */
 export function bookingScope(user: SessionUser): Prisma.BookingWhereInput {
-  if (can(user, "bookings.view")) return {};
-  if (can(user, "bookings.view_own")) return { doctorId: user.id };
-  throw new AuthError("You do not have permission to view bookings.");
+  const branch = userBranch(user);
+  const base: Prisma.BookingWhereInput = can(user, "bookings.view")
+    ? {}
+    : can(user, "bookings.view_own")
+      ? { doctorId: user.id }
+      : (() => {
+          throw new AuthError("You do not have permission to view bookings.");
+        })();
+  return branch ? { ...base, locationId: branch } : base;
+}
+
+/**
+ * Branch admins: any non-Super-Admin user with a clinic set on their account only sees and
+ * manages that clinic's bookings, payments and reports. Returns the clinic id, or null for all.
+ */
+export function userBranch(user: SessionUser): number | null {
+  return !user.isSuperAdmin && user.locationId ? user.locationId : null;
+}
+
+/** Payments visible to the user (branch admins: only their clinic's). */
+export function paymentScope(user: SessionUser): Prisma.PaymentWhereInput {
+  const branch = userBranch(user);
+  return branch ? { booking: { locationId: branch } } : {};
+}
+
+/** Throws if a branch admin tries to use another clinic. */
+export function assertBranch(user: SessionUser, locationId: number | null | undefined) {
+  const branch = userBranch(user);
+  if (branch && locationId && locationId !== branch) throw new AuthError("You can only manage bookings for your own clinic.");
 }
 
 export function hasFullBookingAccess(user: SessionUser) {

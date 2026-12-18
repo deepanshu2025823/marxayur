@@ -4,6 +4,7 @@ import { can, requireUser } from "@/lib/auth";
 import { BOOKING_STATUSES, money } from "@/lib/booking";
 import { Card, Field, FilterBar, humanize, inputCls, PageHeader, StatCard } from "@/components/admin/ui";
 import { buildReport, reportParams } from "./data";
+import { userBranch } from "@/lib/rbac-admin";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -35,6 +36,8 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const user = await requireUser("reports.view");
   const sp = await searchParams;
   const p = reportParams(sp);
+  const branch = userBranch(user);
+  if (branch) p.location = String(branch); // branch admins only see their clinic
   const [r, services, doctors, locations] = await Promise.all([
     buildReport(p),
     db.service.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),

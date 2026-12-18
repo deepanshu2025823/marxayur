@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { assertPermission, can, AuthError, type SessionUser } from "@/lib/auth";
 import { fd, toActionError, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
-import { bookingScope } from "@/lib/rbac-admin";
+import { assertBranch, bookingScope } from "@/lib/rbac-admin";
 import { assertSlotAvailable, BookingError, createBooking, dateStr, isDateStr, lockLocation, PAYMENT_STATUSES, recalcPaymentStatus, toDbDate } from "@/lib/booking";
 import { notifyBooking, STATUS_EVENT } from "@/lib/notify";
 import { removeGoogleEvent, syncBookingToGoogle } from "@/lib/gcal";
@@ -29,6 +29,7 @@ export async function createManualBooking(_: ActionState, f: FormData): Promise<
     const user = await assertPermission("bookings.create");
     const doctorId = fd.optInt(f, "doctorId");
     if (doctorId && !can(user, "bookings.assign_doctor")) throw new AuthError("You cannot assign doctors.");
+    assertBranch(user, fd.int(f, "locationId"));
     const statusRaw = fd.str(f, "status");
     const status: BookingStatus | undefined = statusRaw === "CONFIRMED" && can(user, "bookings.confirm") ? "CONFIRMED" : statusRaw === "PENDING" ? "PENDING" : undefined;
     const res = await createBooking(
@@ -115,6 +116,7 @@ export async function rescheduleBooking(_: ActionState, f: FormData): Promise<Ac
     if (!isDateStr(date) || !/^\d{2}:\d{2}$/.test(time)) return { ok: false, error: "Choose a new date and time." };
     const b = await scopedBooking(user, id);
     const loc = locationId ?? b.locationId;
+    assertBranch(user, loc);
     await db.$transaction(async (tx) => {
       await lockLocation(tx, loc);
       await assertSlotAvailable(tx, { locationId: loc, date, time, durationMin: b.durationMin, excludeBookingId: b.id });

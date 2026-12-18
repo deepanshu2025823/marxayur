@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { can, requireUser } from "@/lib/auth";
-import { bookingScope } from "@/lib/rbac-admin";
+import { bookingScope, userBranch } from "@/lib/rbac-admin";
 import { dateStr, fmtLongDate, fmtTime12, londonNow, money, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/booking";
 import { NOTIFY_EVENTS } from "@/lib/notify";
 import { Badge, BOOKING_STATUS_TONE, Card, Field, humanize, inputCls, PageHeader, PAYMENT_STATUS_TONE } from "@/components/admin/ui";
@@ -62,7 +62,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
   const date = dateStr(b.date);
   const [doctors, locations, services] = await Promise.all([
     can(user, "bookings.assign_doctor") ? db.user.findMany({ where: { isActive: true, role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
-    can(user, "bookings.reschedule") ? db.location.findMany({ where: { isActive: true }, select: { id: true, name: true } }) : [],
+    can(user, "bookings.reschedule") ? db.location.findMany({ where: { isActive: true, ...(userBranch(user) ? { id: userBranch(user)! } : {}) }, select: { id: true, name: true } }) : [],
     can(user, "bookings.edit") ? db.service.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
   ]);
   const paid = b.payments.filter((p) => p.status === "PAID").reduce((a, p) => a + Number(p.amount), 0);

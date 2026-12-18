@@ -3,12 +3,15 @@ import { assertPermission, AuthError } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { csvResponse } from "@/lib/booking";
 import { buildReport, reportParams } from "../data";
+import { userBranch } from "@/lib/rbac-admin";
 
 export async function GET(req: Request) {
   try {
     const user = await assertPermission("reports.export");
     const sp = Object.fromEntries(new URL(req.url).searchParams);
     const p = reportParams(sp);
+  const branch = userBranch(user);
+  if (branch) p.location = String(branch); // branch admins only see their clinic
     const r = await buildReport(p);
     const type = sp.type || "summary";
     const g = (title: string, rows: { key: string; count: number; value: number; completed: number; cancelled: number }[]) => [

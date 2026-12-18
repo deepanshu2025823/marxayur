@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { BookingStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { can, canAny, requireUser } from "@/lib/auth";
-import { hasFullBookingAccess } from "@/lib/rbac-admin";
+import { hasFullBookingAccess, userBranch } from "@/lib/rbac-admin";
 import { addDays, BOOKING_STATUSES, dateStr, fmtLongDate, fmtTime12, londonNow, money, PAYMENT_STATUSES } from "@/lib/booking";
 import { Badge, BOOKING_STATUS_TONE, Card, EmptyState, humanize, inputCls, LinkBtn, PageHeader, Pagination, PAYMENT_STATUS_TONE, parsePage } from "@/components/admin/ui";
 import { ActionButton } from "@/components/admin/client";
@@ -57,7 +57,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/b
     db.booking.count({ where }),
     db.booking.groupBy({ by: ["status"], where: bookingWhere(user, { ...sp, status: "" }), _count: { _all: true } }),
     db.service.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    db.location.findMany({ select: { id: true, name: true, shortName: true }, orderBy: { sortOrder: "asc" } }),
+    db.location.findMany({ where: userBranch(user) ? { id: userBranch(user)! } : {}, select: { id: true, name: true, shortName: true }, orderBy: { sortOrder: "asc" } }),
     full ? db.user.findMany({ where: { role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
 
