@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
+import { redirectTo } from "@/lib/http";
 import { destroySession } from "@/lib/auth";
 
 export async function POST(req: Request) {
   await destroySession();
-  return NextResponse.redirect(new URL("/admin/login/", req.url), { status: 303 });
+  return redirectTo(req, "/admin/login/");
 }
