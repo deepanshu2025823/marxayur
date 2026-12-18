@@ -303,6 +303,22 @@ const colsCls: Record<number, string> = {
   6: "sm:grid-cols-3 lg:grid-cols-6",
 };
 
+/** Line-art icons (white on transparent) live in /uploads/icons/ and are shown on the brand icon tile, not as photos. */
+export const isLineIcon = (src?: string | null) => !!src && src.startsWith("/uploads/icons/");
+
+function IconTile({ src, alt, size = "md" }: { src: string; alt: string; size?: "md" | "sm" }) {
+  return (
+    <span
+      className={cn(
+        "relative grid shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-800 shadow-[0_10px_24px_-10px_rgb(11_92_55/0.7)] ring-4 ring-brand-50 transition duration-300 group-hover:scale-105",
+        size === "md" ? "size-14 sm:mb-6 sm:size-16" : "size-11",
+      )}
+    >
+      <Image src={src} alt={alt} width={64} height={64} className={size === "md" ? "size-9 sm:size-10" : "size-7"} loading="lazy" unoptimized />
+    </span>
+  );
+}
+
 function CardItem({ it, variant, idx, dark }: { it: Item; variant: CardsSection["variant"]; idx: number; dark?: boolean }) {
   const title = it.title && <h3 className={cn("font-display text-xl font-semibold leading-snug", dark ? "text-white" : "text-ink")}>{it.title}</h3>;
   const link = it.href && (
@@ -321,6 +337,7 @@ function CardItem({ it, variant, idx, dark }: { it: Item; variant: CardsSection[
     </ul>
   ) : null;
 
+  if ((variant === "image" || variant === "pricing") && isLineIcon(it.image) && !it.price) variant = "icon";
   if (variant === "image" || variant === "pricing") {
     return (
       <article className="group flex h-full flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift">
@@ -392,7 +409,9 @@ function CardItem({ it, variant, idx, dark }: { it: Item; variant: CardsSection[
     return (
       <article className={cn("h-full rounded-2xl p-5", variant === "compact" ? "bg-white shadow-soft ring-1 ring-line" : "")}>
         <div className="flex items-center gap-3">
-          {(it.icon || variant === "compact") && (
+          {isLineIcon(it.image) ? (
+            <IconTile src={it.image!} alt={it.imageAlt || ""} size="sm" />
+          ) : (it.icon || variant === "compact") && (
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
               <Icon name={it.icon || "check_circle"} />
             </span>
@@ -416,7 +435,9 @@ function CardItem({ it, variant, idx, dark }: { it: Item; variant: CardsSection[
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-brand-500 via-brand-600 to-gold-500 transition duration-500 group-hover:scale-x-100" />
       {!it.image && !dark && <Icon name={it.icon || "spa"} className="pointer-events-none absolute -bottom-6 -right-4 text-[7.5rem] text-brand-50 transition duration-500 group-hover:-rotate-6 group-hover:text-brand-100/70" />}
       <div className="relative flex items-start gap-4 sm:block">
-        {it.image ? (
+        {isLineIcon(it.image) ? (
+          <IconTile src={it.image!} alt={it.imageAlt || ""} />
+        ) : it.image ? (
           <div className="relative size-14 shrink-0 overflow-hidden rounded-2xl sm:mb-5 sm:size-16">
             <Image src={it.image} alt={it.imageAlt || it.title || ""} fill sizes="64px" className="object-cover" loading="lazy" />
           </div>
@@ -613,7 +634,11 @@ export function Steps({ s }: { s: StepsSection }) {
         {s.items.map((it, i) => (
           <li key={i} className="relative flex flex-col items-center text-center">
             <span className="relative z-10 grid size-16 place-items-center rounded-full bg-white font-display text-2xl font-bold text-brand-700 shadow-lift ring-4 ring-brand-100">
-              {it.image ? (
+              {isLineIcon(it.image) ? (
+                <span className="grid size-full place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-800">
+                  <Image src={it.image!} alt={it.imageAlt || ""} width={40} height={40} className="size-9" loading="lazy" unoptimized />
+                </span>
+              ) : it.image ? (
                 <span className="relative block size-full overflow-hidden rounded-full">
                   <Image src={it.image} alt={it.imageAlt || it.title || ""} fill sizes="64px" className="object-cover" loading="lazy" />
                 </span>
@@ -690,7 +715,7 @@ export function Faq({ s }: { s: FaqSection }) {
   return (
     <Shell id={s.anchor} bg={s.bg}>
       <Heading eyebrow={s.eyebrow} title={s.title} intro={s.intro} />
-      <div className="mx-auto max-w-3xl space-y-3">
+      <div className="mx-auto max-w-5xl space-y-3">
         {s.items.map((f, i) => (
           <details key={i} className="group rounded-2xl bg-white shadow-soft ring-1 ring-line open:ring-brand-300" open={i === 0}>
             <summary className="flex cursor-pointer list-none items-center gap-4 p-5 text-left font-semibold text-ink sm:p-6 [&::-webkit-details-marker]:hidden">
@@ -711,7 +736,7 @@ export function Faq({ s }: { s: FaqSection }) {
 export function Cta({ s }: { s: CtaSection }) {
   return (
     <section id={s.anchor} className="px-4 py-12 sm:py-16">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 px-6 py-12 text-center text-white shadow-lift sm:px-12 sm:py-16">
+      <div className="relative mx-auto overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 px-6 py-12 text-center text-white shadow-lift sm:px-12 sm:py-16">
         <div className="pointer-events-none absolute -left-16 -top-16 size-64 rounded-full bg-gold-400/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -right-10 size-72 rounded-full bg-brand-400/30 blur-3xl" />
         <div className="relative mx-auto max-w-3xl">

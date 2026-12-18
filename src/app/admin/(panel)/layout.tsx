@@ -5,6 +5,7 @@ import { ADMIN_BOTTOM, ADMIN_NAV } from "@/lib/admin-nav";
 import { bookingScope } from "@/lib/rbac-admin";
 import { robotoScope } from "@/lib/fonts";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { getSetting } from "@/lib/settings";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Marx Ayur Admin" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -19,9 +20,10 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
     .map((i) => ({ href: i!.href, label: i!.label.split(" ")[0]!, icon: i!.icon }));
 
   // Attention counts for the sidebar (only for modules the user can open).
-  const [pending, newEnquiries] = await Promise.all([
+  const [pending, newEnquiries, general] = await Promise.all([
     canAny(user, ["bookings.view", "bookings.view_own"]) ? db.booking.count({ where: { AND: [bookingScope(user), { status: "PENDING" }] } }) : 0,
     can(user, "enquiries.view") ? db.enquiry.count({ where: { status: "NEW" } }) : 0,
+    getSetting("general"),
   ]);
   const badges: Record<string, number> = {};
   if (pending) badges["/admin/bookings/"] = pending;
@@ -34,6 +36,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
         bottom={bottom}
         badges={badges}
         canCreateBooking={can(user, "bookings.create")}
+        preloader={general.adminPreloader !== false}
         user={{ name: user.name, email: user.email, roleName: user.roleName, avatar: user.avatar }}
       >
         {children}

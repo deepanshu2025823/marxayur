@@ -515,49 +515,49 @@
         "title": "Areas of Care We Focus On",
         "items": [
           {
-            "image": "/uploads/2026/08/Arthritis.webp",
+            "image": "/uploads/icons/Arthritis.webp",
             "imageAlt": "Arthritis",
             "title": "Arthritis",
             "text": "Joint stiffness and discomfort affecting movement, flexibility, and comfort."
           },
           {
-            "image": "/uploads/2026/08/Sciatica-Support.webp",
+            "image": "/uploads/icons/Sciatica-Support.webp",
             "imageAlt": "Sciatica Support",
             "title": "Sciatica Support",
             "text": "Radiating nerve pain affecting the lower back and legs."
           },
           {
-            "image": "/uploads/2026/08/Spondylitis.webp",
+            "image": "/uploads/icons/Spondylitis.webp",
             "imageAlt": "Spondylitis",
             "title": "Spondylitis",
             "text": "Spinal inflammation causing discomfort and reduced flexibility."
           },
           {
-            "image": "/uploads/2026/08/Frozen-Shoulder.webp",
+            "image": "/uploads/icons/Frozen-Shoulder.webp",
             "imageAlt": "Frozen Shoulder",
             "title": "Frozen Shoulder",
             "text": "Restricted shoulder movement causing stiffness and discomfort"
           },
           {
-            "image": "/uploads/2026/08/Fibromyalgia.webp",
+            "image": "/uploads/icons/Fibromyalgia.webp",
             "imageAlt": "Fibromyalgia",
             "title": "Fibromyalgia",
             "text": "Widespread muscle discomfort, fatigue and tenderness"
           },
           {
-            "image": "/uploads/2026/08/Muscle-Strain.webp",
+            "image": "/uploads/icons/Muscle-Strain.webp",
             "imageAlt": "Muscle Strain",
             "title": "Muscle Strain",
             "text": "Overworked muscles causing pain and limited movement"
           },
           {
-            "image": "/uploads/2026/08/Back-Disc-Problems.webp",
+            "image": "/uploads/icons/Back-Disc-Problems.webp",
             "imageAlt": "Back Disc Problems",
             "title": "Back Disc Problems",
             "text": "Disc-related discomfort affecting posture and daily activities."
           },
           {
-            "image": "/uploads/2026/08/Spine-Disc-Problems.webp",
+            "image": "/uploads/icons/Spine-Disc-Problems.webp",
             "imageAlt": "Spine & Disc Problems",
             "title": "Spine & Disc Problems",
             "text": "Spine-related concerns affecting comfort and flexibility"
@@ -619,35 +619,35 @@
         "items": [
           {
             "number": "1",
-            "image": "/uploads/2026/08/Personalised-Assessment.webp",
+            "image": "/uploads/icons/Personalised-Assessment.webp",
             "imageAlt": "Personalised Assessment",
             "title": "Personalised Assessment",
             "text": "Understanding your health concerns, lifestyle, and wellness goals in detail."
           },
           {
             "number": "2",
-            "image": "/uploads/2026/08/Therapy-Recommendations-1.webp",
+            "image": "/uploads/icons/Therapy-Recommendations-1.webp",
             "imageAlt": "Therapy Recommendations",
             "title": "Therapy Recommendations",
             "text": "Selecting suitable Ayurvedic therapies based on your individual health needs."
           },
           {
             "number": "3",
-            "image": "/uploads/2026/08/Musculoskeletal-Health-Support.webp",
+            "image": "/uploads/icons/Musculoskeletal-Health-Support.webp",
             "imageAlt": "Musculoskeletal Health Support",
             "title": "Musculoskeletal Health Support",
             "text": "Providing specialised therapies to support comfort, flexibility, and physical function."
           },
           {
             "number": "4",
-            "image": "/uploads/2026/08/Joint-Health-Support-.webp",
+            "image": "/uploads/icons/Joint-Health-Support-.webp",
             "imageAlt": "Joint Health Support",
             "title": "Joint Health Support",
             "text": "Providing guidance to support joint comfort, function, and movement."
           },
           {
             "number": "5",
-            "image": "/uploads/2026/08/Healthy-Lifestyle-Guidance.webp",
+            "image": "/uploads/icons/Healthy-Lifestyle-Guidance.webp",
             "imageAlt": "Healthy Lifestyle Guidance",
             "title": "Healthy Lifestyle Guidance",
             "text": "Recommending daily habits and routines that support lasting wellness."
@@ -704,22 +704,22 @@
         "title": "Focused Care for Hair & Skin Concerns",
         "items": [
           {
-            "image": "/uploads/2026/08/Hair-loss.webp",
+            "image": "/uploads/icons/Hair-loss.webp",
             "imageAlt": "Hair Loss",
             "title": "Hair Loss"
           },
           {
-            "image": "/uploads/2026/08/Hair-Fall.webp",
+            "image": "/uploads/icons/Hair-Fall.webp",
             "imageAlt": "Hair Fall",
             "title": "Hair Fall"
           },
           {
-            "image": "/uploads/2026/08/Dandruff.webp",
+            "image": "/uploads/icons/Dandruff.webp",
             "imageAlt": "Dandruff",
             "title": "Dandruff"
           },
           {
-            "image": "/uploads/2026/08/Premature-Greying.webp",
+            "image": "/uploads/icons/Premature-Greying.webp",
             "imageAlt": "Premature Greying",
             "title": "Premature Greying"
           }
@@ -735,22 +735,22 @@
         "intro": "<p><strong>Skin Concerns</strong></p>",
         "items": [
           {
-            "image": "/uploads/2026/08/Acne.webp",
+            "image": "/uploads/icons/Acne.webp",
             "imageAlt": "Acne",
             "title": "Acne"
           },
           {
-            "image": "/uploads/2026/08/Skin-Irritation.webp",
+            "image": "/uploads/icons/Skin-Irritation.webp",
             "imageAlt": "Skin Irritation",
             "title": "Skin Irritation"
           },
           {
-            "image": "/uploads/2026/08/Cracked-Skin.webp",
+            "image": "/uploads/icons/Cracked-Skin.webp",
             "imageAlt": "Cracked Skin",
             "title": "Cracked Skin"
           },
           {
-            "image": "/uploads/2026/08/Dry-Sensitive-Skin.webp",
+            "image": "/uploads/icons/Dry-Sensitive-Skin.webp",
             "imageAlt": "Dry & Sensitive Skin",
             "title": "Dry & Sensitive Skin"
           }
@@ -810,27 +810,27 @@
         "title": "Our Wellness Care Approach",
         "items": [
           {
-            "image": "/uploads/2026/08/Personalised-Consultation.webp",
+            "image": "/uploads/icons/Personalised-Consultation.webp",
             "imageAlt": "Personalised Consultation",
             "title": "Personalised Consultation"
           },
           {
-            "image": "/uploads/2026/08/Dosha-Assessment.webp",
+            "image": "/uploads/icons/Dosha-Assessment.webp",
             "imageAlt": "Dosha Assessment",
             "title": "Dosha Assessment"
           },
           {
-            "image": "/uploads/2026/08/Therapy-Recommendations.webp",
+            "image": "/uploads/icons/Therapy-Recommendations.webp",
             "imageAlt": "Therapy Recommendations",
             "title": "Therapy Recommendations"
           },
           {
-            "image": "/uploads/2026/08/Lifestyle-Nutrition-Guidance.webp",
+            "image": "/uploads/icons/Lifestyle-Nutrition-Guidance.webp",
             "imageAlt": "Lifestyle & Nutrition Guidance",
             "title": "Lifestyle & Nutrition Guidance"
           },
           {
-            "image": "/uploads/2026/08/Long-term-Wellness-Support.webp",
+            "image": "/uploads/icons/Long-term-Wellness-Support.webp",
             "imageAlt": "Long-term Wellness Support",
             "title": "Long-term Wellness Support"
           }
@@ -920,49 +920,49 @@
         "title": "Lifestyle Concerns We Support",
         "items": [
           {
-            "image": "/uploads/2026/08/Stress-and-Anxiety.webp",
+            "image": "/uploads/icons/Stress-and-Anxiety.webp",
             "imageAlt": "Stress and Anxiety",
             "title": "Stress and Anxiety",
             "text": "Helping individuals improve stress management and promoting inner calm."
           },
           {
-            "image": "/uploads/2026/08/Chronic-Fatigue.webp",
+            "image": "/uploads/icons/Chronic-Fatigue.webp",
             "imageAlt": "Chronic Fatigue",
             "title": "Chronic Fatigue",
             "text": "Addressing persistent tiredness, exhaustion and promoting sustained energy levels."
           },
           {
-            "image": "/uploads/2026/08/Emotional-Imbalance.webp",
+            "image": "/uploads/icons/Emotional-Imbalance.webp",
             "imageAlt": "Emotional Imbalance",
             "title": "Emotional Imbalance",
             "text": "Supporting emotional well-being, mental clarity and restoring inner balance naturally."
           },
           {
-            "image": "/uploads/2026/08/Sleep-Disturbances.webp",
+            "image": "/uploads/icons/Sleep-Disturbances.webp",
             "imageAlt": "Sleep Disturbances",
             "title": "Sleep Disturbances",
             "text": "Helping improve sleep quality and encourage restful nights for overall well-being."
           },
           {
-            "image": "/uploads/2026/08/Digestive-Concerns.webp",
+            "image": "/uploads/icons/Digestive-Concerns.webp",
             "imageAlt": "Digestive Concerns",
             "title": "Digestive Concerns",
             "text": "Supporting healthy digestion and improved digestive comfort daily wellness."
           },
           {
-            "image": "/uploads/2026/08/Gut-Health-Issues.webp",
+            "image": "/uploads/icons/Gut-Health-Issues.webp",
             "imageAlt": "Gut Health Issues",
             "title": "Gut Health Issues",
             "text": "Supporting gastrointestinal health through improved gut balance, vitality, and overall wellness."
           },
           {
-            "image": "/uploads/2026/08/Weight-Management-Challenges.webp",
+            "image": "/uploads/icons/Weight-Management-Challenges.webp",
             "imageAlt": "Weight Management Challenges",
             "title": "Weight Management Challenges",
             "text": "Supporting healthy weight goals through balanced lifestyle practices."
           },
           {
-            "image": "/uploads/2026/08/Modern-Lifestyle-Challenges.webp",
+            "image": "/uploads/icons/Modern-Lifestyle-Challenges.webp",
             "imageAlt": "Modern Lifestyle Challenges",
             "title": "Modern Lifestyle Challenges",
             "text": "Helping manage the effects of demanding routines, stress, and unhealthy habits."
@@ -1070,37 +1070,37 @@
         "title": "ENT Health Concerns We Support",
         "items": [
           {
-            "image": "/uploads/2026/08/Sinus-Congestion.webp",
+            "image": "/uploads/icons/Sinus-Congestion.webp",
             "imageAlt": "Sinus Congestion",
             "title": "Sinus Congestion",
             "text": "Support healthy sinus drainage and lasting sinus comfort."
           },
           {
-            "image": "/uploads/2026/08/Respiratory-Issues.webp",
+            "image": "/uploads/icons/Respiratory-Issues.webp",
             "imageAlt": "Respiratory Issues",
             "title": "Respiratory Issues",
             "text": "Promote healthier respiratory function for improved daily breathing comfort."
           },
           {
-            "image": "/uploads/2026/08/Breathing-Difficulties.webp",
+            "image": "/uploads/icons/Breathing-Difficulties.webp",
             "imageAlt": "Breathing Difficulties",
             "title": "Breathing Difficulties",
             "text": "Support better airflow for easier, more comfortable breathing daily."
           },
           {
-            "image": "/uploads/2026/08/Cluster-Headaches.webp",
+            "image": "/uploads/icons/Cluster-Headaches.webp",
             "imageAlt": "Cluster Headaches",
             "title": "Cluster Headaches",
             "text": "Support head comfort by promoting healthy sinus balance naturally."
           },
           {
-            "image": "/uploads/2026/08/Nasal-Health-Concerns.webp",
+            "image": "/uploads/icons/Nasal-Health-Concerns.webp",
             "imageAlt": "Nasal Health Concerns",
             "title": "Nasal Health Concerns",
             "text": "Promote healthier nasal passages for improved breathing and comfort."
           },
           {
-            "image": "/uploads/2026/08/Ear-Throat-Discomfort.webp",
+            "image": "/uploads/icons/Ear-Throat-Discomfort.webp",
             "imageAlt": "Ear & Throat Discomfort",
             "title": "Ear & Throat Discomfort",
             "text": "Support ear and throat comfort with personalized Ayurvedic care."
@@ -1217,49 +1217,49 @@
         "title": "Health Concerns We Support",
         "items": [
           {
-            "image": "/uploads/2026/08/Toxic-Accumulation.webp",
+            "image": "/uploads/icons/Toxic-Accumulation.webp",
             "imageAlt": "Toxic Accumulation",
             "title": "Toxic Accumulation",
             "text": "Helps eliminate toxins and restore internal body balance."
           },
           {
-            "image": "/uploads/2026/08/Low-Energy-Fatigue.webp",
+            "image": "/uploads/icons/Low-Energy-Fatigue.webp",
             "imageAlt": "Low Energy & Fatigue",
             "title": "Low Energy & Fatigue",
             "text": "Restores energy, reduces fatigue, and improves daily vitality."
           },
           {
-            "image": "/uploads/2026/08/Post-COVID-Recovery.webp",
+            "image": "/uploads/icons/Post-COVID-Recovery.webp",
             "imageAlt": "Post COVID Recovery",
             "title": "Post COVID Recovery",
             "text": "Supports recovery, strengthens immunity, and restores overall wellness."
           },
           {
-            "image": "/uploads/2026/08/Mental-Physical-Exhaustion.webp",
+            "image": "/uploads/icons/Mental-Physical-Exhaustion.webp",
             "imageAlt": "Mental & Physical Exhaustion",
             "title": "Mental & Physical Exhaustion",
             "text": "Relieves exhaustion and promotes physical and mental balance."
           },
           {
-            "image": "/uploads/2026/08/Stress-Lifestyle-Imbalance.webp",
+            "image": "/uploads/icons/Stress-Lifestyle-Imbalance.webp",
             "imageAlt": "Stress & Lifestyle Imbalance",
             "title": "Stress & Lifestyle Imbalance",
             "text": "Reduces stress and encourages healthier lifestyle habits naturally."
           },
           {
-            "image": "/uploads/2026/08/Poor-Digestion-Gut-Health.webp",
+            "image": "/uploads/icons/Poor-Digestion-Gut-Health.webp",
             "imageAlt": "Poor Digestion & Gut Health",
             "title": "Poor Digestion & Gut Health",
             "text": "Supports healthy digestion and improves overall gut function."
           },
           {
-            "image": "/uploads/2026/08/Weakened-Immunity.webp",
+            "image": "/uploads/icons/Weakened-Immunity.webp",
             "imageAlt": "Weakened Immunity",
             "title": "Weakened Immunity",
             "text": "Strengthens natural immunity and enhances the body's resilience."
           },
           {
-            "image": "/uploads/2026/08/Poor-Sleep-Quality.webp",
+            "image": "/uploads/icons/Poor-Sleep-Quality.webp",
             "imageAlt": "Poor Sleep Quality",
             "title": "Poor Sleep Quality",
             "text": "Promotes restful sleep and supports natural body restoration."
@@ -1382,37 +1382,37 @@
         "title": "Women's Health Conditions We Treat",
         "items": [
           {
-            "image": "/uploads/2026/08/Hormonal-Imbalance.webp",
+            "image": "/uploads/icons/Hormonal-Imbalance.webp",
             "imageAlt": "Hormonal Imbalance",
             "title": "Hormonal Imbalance",
             "text": "Restore natural hormonal balance for wellness."
           },
           {
-            "image": "/uploads/2026/08/Menstrual-Wellness.webp",
+            "image": "/uploads/icons/Menstrual-Wellness.webp",
             "imageAlt": "Menstrual Wellness",
             "title": "Menstrual Wellness",
             "text": "Support healthy, comfortable menstrual cycles naturally."
           },
           {
-            "image": "/uploads/2026/08/Reproductive-Health.webp",
+            "image": "/uploads/icons/Reproductive-Health.webp",
             "imageAlt": "Reproductive Health",
             "title": "Reproductive Health",
             "text": "Promote optimal reproductive health and fertility."
           },
           {
-            "image": "/uploads/2026/08/Pregnancy-Wellness.webp",
+            "image": "/uploads/icons/Pregnancy-Wellness.webp",
             "imageAlt": "Pregnancy Wellness",
             "title": "Pregnancy Wellness",
             "text": "Support healthy pregnancy through Ayurvedic care."
           },
           {
-            "image": "/uploads/2026/08/Post-Pregnancy-Recovery.webp",
+            "image": "/uploads/icons/Post-Pregnancy-Recovery.webp",
             "imageAlt": "Post Pregnancy Recovery",
             "title": "Post Pregnancy Recovery",
             "text": "Restore strength after childbirth with Ayurveda."
           },
           {
-            "image": "/uploads/2026/08/Feminine-Care.webp",
+            "image": "/uploads/icons/Feminine-Care.webp",
             "imageAlt": "Feminine Care",
             "title": "Feminine Care",
             "text": "Enhance feminine comfort and intimate wellness naturally."
@@ -1533,37 +1533,37 @@
         "title": "Wellness Areas We Focus On",
         "items": [
           {
-            "image": "/uploads/2026/08/Stress-and-Mood.webp",
+            "image": "/uploads/icons/Stress-and-Mood.webp",
             "imageAlt": "Stress and Mood",
             "title": "Stress and Mood",
             "text": "Support for everyday stress and life pressure"
           },
           {
-            "image": "/uploads/2026/08/Anxiety-Patterns.webp",
+            "image": "/uploads/icons/Anxiety-Patterns.webp",
             "imageAlt": "Anxiety Patterns",
             "title": "Anxiety Patterns",
             "text": "Care for anxious thoughts, worry, and tension"
           },
           {
-            "image": "/uploads/2026/08/Insomnia-Sleep-Issues.webp",
+            "image": "/uploads/icons/Insomnia-Sleep-Issues.webp",
             "imageAlt": "Insomnia & Sleep Issues",
             "title": "Insomnia & Sleep Issues",
             "text": "Help for natural, restful, deep sleep cycles"
           },
           {
-            "image": "/uploads/2026/08/Emotional-Imbalance-1.webp",
+            "image": "/uploads/icons/Emotional-Imbalance-1.webp",
             "imageAlt": "Emotional Imbalance",
             "title": "Emotional Imbalance",
             "text": "Support for stable emotional wellbeing and balance"
           },
           {
-            "image": "/uploads/2026/08/Depression-Support.webp",
+            "image": "/uploads/icons/Depression-Support.webp",
             "imageAlt": "Depression Support",
             "title": "Depression Support",
             "text": "Relief from mental exhaustion, fatigue, and burnout"
           },
           {
-            "image": "/uploads/2026/08/Mental-Fatigue.webp",
+            "image": "/uploads/icons/Mental-Fatigue.webp",
             "imageAlt": "Mental Fatigue",
             "title": "Mental Fatigue",
             "text": "Relief from mental exhaustion, fatigue, and burnout"
@@ -1684,37 +1684,37 @@
         "title": "Key Health Priorities in Elderly Care",
         "items": [
           {
-            "image": "/uploads/2026/10/Mobility-Limitations.webp",
+            "image": "/uploads/icons/Mobility-Limitations.webp",
             "imageAlt": "Mobility Limitations",
             "title": "Mobility Limitations",
             "text": "Provides mobility support for better balance and independence."
           },
           {
-            "image": "/uploads/2026/10/Joint-Muscle-Disorders.webp",
+            "image": "/uploads/icons/Joint-Muscle-Disorders.webp",
             "imageAlt": "Joint & Muscle Disorders",
             "title": "Joint & Muscle Disorders",
             "text": "Supports stronger bones and healthier joints."
           },
           {
-            "image": "/uploads/2026/10/Weak-Immunity-Frequent-Infections.webp",
+            "image": "/uploads/icons/Weak-Immunity-Frequent-Infections.webp",
             "imageAlt": "Weak Immunity & Frequent Infections",
             "title": "Weak Immunity & Frequent Infections",
             "text": "Promotes immunity boosting and strengthens resilience."
           },
           {
-            "image": "/uploads/2026/10/Sleep-Disorders.webp",
+            "image": "/uploads/icons/Sleep-Disorders.webp",
             "imageAlt": "Sleep Disorders",
             "title": "Sleep Disorders",
             "text": "Improves sleep quality and overall well-being."
           },
           {
-            "image": "/uploads/2026/10/Poor-Nutrition-Digestive-Issues.webp",
+            "image": "/uploads/icons/Poor-Nutrition-Digestive-Issues.webp",
             "imageAlt": "Poor Nutrition & Digestive Issues",
             "title": "Poor Nutrition & Digestive Issues",
             "text": "Supports healthy digestion and nutrition."
           },
           {
-            "image": "/uploads/2026/10/Senior-Health-Concerns.webp",
+            "image": "/uploads/icons/Senior-Health-Concerns.webp",
             "imageAlt": "Senior Health Concerns",
             "title": "Senior Health Concerns",
             "text": "Promotes healthy ageing and quality of life."
@@ -1835,37 +1835,37 @@
         "title": "Why Is Ayurvedic Abhyanga Massage Right for You?",
         "items": [
           {
-            "image": "/uploads/2026/08/Calms-Stress-Nervousness-2.webp",
+            "image": "/uploads/icons/Calms-Stress-Nervousness-2.webp",
             "imageAlt": "Calms Stress & Nervousness",
             "title": "Calms Stress & Nervousness",
             "text": "Quiets an overactive nervous system and lifts persistent mental tension"
           },
           {
-            "image": "/uploads/2026/08/Strengthens-Immunity-2.webp",
+            "image": "/uploads/icons/Strengthens-Immunity-2.webp",
             "imageAlt": "Strengthens Immunity",
             "title": "Strengthens Immunity",
             "text": "Moves lymphatic fluid, clears waste and builds resilience session by session"
           },
           {
-            "image": "/uploads/2026/08/Draws-Out-Deep-Toxins-2.webp",
+            "image": "/uploads/icons/Draws-Out-Deep-Toxins-2.webp",
             "imageAlt": "Draws Out Deep Toxins",
             "title": "Draws Out Deep Toxins",
             "text": "Medicinal oils reach tissues where ama has accumulated and help clear it"
           },
           {
-            "image": "/uploads/2026/08/Deeper-Sleep-Sharper-Mind-2.webp",
+            "image": "/uploads/icons/Deeper-Sleep-Sharper-Mind-2.webp",
             "imageAlt": "Deeper Sleep, Sharper Mind",
             "title": "Deeper Sleep, Sharper Mind",
             "text": "Settles restless vata and clears the fog that stacks up through the week"
           },
           {
-            "image": "/uploads/2026/08/Revives-Skin-Circulation-2.webp",
+            "image": "/uploads/icons/Revives-Skin-Circulation-2.webp",
             "imageAlt": "Revives Skin & Circulation",
             "title": "Revives Skin & Circulation",
             "text": "Pulls blood to sluggish areas and feeds the skin with each application"
           },
           {
-            "image": "/uploads/2026/08/Eases-Stiffness-Soreness-2.webp",
+            "image": "/uploads/icons/Eases-Stiffness-Soreness-2.webp",
             "imageAlt": "Eases Stiffness & Soreness",
             "title": "Eases Stiffness & Soreness",
             "text": "Reaches joint spaces and connective tissue that stretching cannot touch"
@@ -1904,13 +1904,13 @@
         "title": "Duration & Frequency",
         "items": [
           {
-            "image": "/uploads/2026/08/Session-Duration-5.webp",
+            "image": "/uploads/icons/Session-Duration-5.webp",
             "imageAlt": "Session Duration",
             "title": "Session Duration",
             "text": "60 Minutes"
           },
           {
-            "image": "/uploads/2026/08/Recommended-Frequency-5.webp",
+            "image": "/uploads/icons/Recommended-Frequency-5.webp",
             "imageAlt": "Recommended Frequency",
             "title": "Recommended Frequency",
             "text": "1 to 2 times per week or as guided by your Marx Ayur practitioner"
@@ -1983,37 +1983,37 @@
         "title": "Why Should You Consider Shirodhara Therapy?",
         "items": [
           {
-            "image": "/uploads/2026/08/Reduces-Mental-Exhaustion-1.webp",
+            "image": "/uploads/icons/Reduces-Mental-Exhaustion-1.webp",
             "imageAlt": "Reduces Mental Exhaustion",
             "title": "Reduces Mental Exhaustion",
             "text": "Settles restless thinking and eases pressure held around the mind."
           },
           {
-            "image": "/uploads/2026/08/Encourages-Deeper-Sleep-1.webp",
+            "image": "/uploads/icons/Encourages-Deeper-Sleep-1.webp",
             "imageAlt": "Encourages Deeper Sleep",
             "title": "Encourages Deeper Sleep",
             "text": "Supports uninterrupted sleep cycles and calmer night-time recovery."
           },
           {
-            "image": "/uploads/2026/08/Relieves-Head-Tension-1.webp",
+            "image": "/uploads/icons/Relieves-Head-Tension-1.webp",
             "imageAlt": "Relieves Head Tension",
             "title": "Relieves Head Tension",
             "text": "Forehead massage flow helps soothe heaviness and mental strain."
           },
           {
-            "image": "/uploads/2026/08/Supports-Emotional-Balance-1.webp",
+            "image": "/uploads/icons/Supports-Emotional-Balance-1.webp",
             "imageAlt": "Supports Emotional Balance",
             "title": "Supports Emotional Balance",
             "text": "Creates steadier moods during periods of overwhelm or burnout."
           },
           {
-            "image": "/uploads/2026/08/Improves-Focus-Clarity-1.webp",
+            "image": "/uploads/icons/Improves-Focus-Clarity-1.webp",
             "imageAlt": "Improves Focus & Clarity",
             "title": "Improves Focus & Clarity",
             "text": "Helps attention feel less scattered through nervous system calming."
           },
           {
-            "image": "/uploads/2026/08/Calms-Scalp-Nerves-1.webp",
+            "image": "/uploads/icons/Calms-Scalp-Nerves-1.webp",
             "imageAlt": "Calms Scalp & Nerves",
             "title": "Calms Scalp & Nerves",
             "text": "Shirodhara scalp massage relaxes sensory pathways and body tension."
@@ -2052,13 +2052,13 @@
         "title": "Duration & Frequency",
         "items": [
           {
-            "image": "/uploads/2026/08/Session-Duration-6.webp",
+            "image": "/uploads/icons/Session-Duration-6.webp",
             "imageAlt": "Session Duration",
             "title": "Session Duration",
             "text": "45 to 60 Minutes"
           },
           {
-            "image": "/uploads/2026/08/Recommended-Frequency-6.webp",
+            "image": "/uploads/icons/Recommended-Frequency-6.webp",
             "imageAlt": "Recommended Frequency",
             "title": "Recommended Frequency",
             "text": "1 to 2 times per week or as advised by your Ayurvedic expert"
@@ -2131,37 +2131,37 @@
         "title": "Why Should You Consider Kizhi Therapy?",
         "items": [
           {
-            "image": "/uploads/2026/08/Relieves-Pain-Inflammation-1.webp",
+            "image": "/uploads/icons/Relieves-Pain-Inflammation-1.webp",
             "imageAlt": "Relieves Pain & Inflammation",
             "title": "Relieves Pain & Inflammation",
             "text": "Herbal heat reduces deep muscle pain and swelling"
           },
           {
-            "image": "/uploads/2026/08/Improves-Circulation-Flexibility-1.webp",
+            "image": "/uploads/icons/Improves-Circulation-Flexibility-1.webp",
             "imageAlt": "Improves Circulation & Flexibility",
             "title": "Improves Circulation & Flexibility",
             "text": "Boosted blood flow from warmth eases stiff movement"
           },
           {
-            "image": "/uploads/2026/08/Strengthens-Muscles-Joints-1.webp",
+            "image": "/uploads/icons/Strengthens-Muscles-Joints-1.webp",
             "imageAlt": "Strengthens Muscles & Joints",
             "title": "Strengthens Muscles & Joints",
             "text": "Targeted warmth rebuilds joint stability and tone"
           },
           {
-            "image": "/uploads/2026/08/Promotes-Healing-Recovery-1.webp",
+            "image": "/uploads/icons/Promotes-Healing-Recovery-1.webp",
             "imageAlt": "Promotes Healing & Recovery",
             "title": "Promotes Healing & Recovery",
             "text": "Heat accelerates tissue repair for quicker recovery"
           },
           {
-            "image": "/uploads/2026/08/Relaxes-Body-Mind-1.webp",
+            "image": "/uploads/icons/Relaxes-Body-Mind-1.webp",
             "imageAlt": "Relaxes Body & Mind",
             "title": "Relaxes Body & Mind",
             "text": "A gentle herbal warmth soothes nerves and unrest"
           },
           {
-            "image": "/uploads/2026/08/Detoxifies-Rejuvenates-1.webp",
+            "image": "/uploads/icons/Detoxifies-Rejuvenates-1.webp",
             "imageAlt": "Detoxifies & Rejuvenates",
             "title": "Detoxifies & Rejuvenates",
             "text": "Supports sweat release and reduces body heaviness"
@@ -2279,37 +2279,37 @@
         "title": "Why Should You Consider Pizhichil Therapy?",
         "items": [
           {
-            "image": "/uploads/2026/08/Deep-Relaxation-Support-1.webp",
+            "image": "/uploads/icons/Deep-Relaxation-Support-1.webp",
             "imageAlt": "Deep Relaxation Support",
             "title": "Deep Relaxation Support",
             "text": "Sustained oil warmth settles an overloaded nervous system deeply."
           },
           {
-            "image": "/uploads/2026/08/Joint-Muscle-Ease-1.webp",
+            "image": "/uploads/icons/Joint-Muscle-Ease-1.webp",
             "imageAlt": "Joint & Muscle Ease",
             "title": "Joint & Muscle Ease",
             "text": "Medicated oil penetrates stiff tissue to restore ease of movement."
           },
           {
-            "image": "/uploads/2026/08/Healthy-Circulation-1.webp",
+            "image": "/uploads/icons/Healthy-Circulation-1.webp",
             "imageAlt": "Healthy Circulation",
             "title": "Healthy Circulation",
             "text": "Continuous warm oil application drives blood to sluggish areas."
           },
           {
-            "image": "/uploads/2026/08/Tissue-Repair-Boost-1.webp",
+            "image": "/uploads/icons/Tissue-Repair-Boost-1.webp",
             "imageAlt": "Tissue Repair Boost",
             "title": "Tissue Repair Boost",
             "text": "Herbal oil compounds absorb and rebuild depleted tissue from within."
           },
           {
-            "image": "/uploads/2026/08/Sleep-Health-Support-1.webp",
+            "image": "/uploads/icons/Sleep-Health-Support-1.webp",
             "imageAlt": "Sleep-Health Support",
             "title": "Sleep-Health Support",
             "text": "The treatment quiets neurological overactivity that disrupts rest."
           },
           {
-            "image": "/uploads/2026/08/Mobility-Flexibility-1.webp",
+            "image": "/uploads/icons/Mobility-Flexibility-1.webp",
             "imageAlt": "Mobility & Flexibility",
             "title": "Mobility & Flexibility",
             "text": "Deep oil saturation softens connective tissue around restricted joints."
@@ -2348,13 +2348,13 @@
         "title": "Duration & Frequency",
         "items": [
           {
-            "image": "/uploads/2026/08/Session-Duration-3.webp",
+            "image": "/uploads/icons/Session-Duration-3.webp",
             "imageAlt": "Session Duration",
             "title": "Session Duration",
             "text": "30 Minutes"
           },
           {
-            "image": "/uploads/2026/08/Recommended-Frequency-3.webp",
+            "image": "/uploads/icons/Recommended-Frequency-3.webp",
             "imageAlt": "Recommended Frequency",
             "title": "Recommended Frequency",
             "text": "Daily or on alternate days during an active course of 7-14 days, or as advised by your Ayurvedic expert"

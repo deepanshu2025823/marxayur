@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import type { BookingStatus, PaymentStatus, Prisma, PrismaClient } from "@prisma/client";
 import { db } from "./db";
+import { externalBusy } from "./gcal";
 import { getSetting } from "./settings";
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -87,13 +88,17 @@ export async function computeSlots(
   if (!rules.isOpen) return { open: false, slots: [], closedReason: "Clinic closed on this day" };
 
   const day = toDbDate(date);
-  const [blocked, existing] = await Promise.all([
+  const [blocked, existing, loc] = await Promise.all([
     client.blockedSlot.findMany({ where: { date: day, OR: [{ locationId }, { locationId: null }] } }),
     client.booking.findMany({
       where: { locationId, date: day, status: { notIn: ["CANCELLED", "NO_SHOW"] }, ...(opts.excludeBookingId ? { id: { not: opts.excludeBookingId } } : {}) },
       select: { time: true, durationMin: true },
     }),
+    client.location.findUnique({ where: { id: locationId }, select: { id: true, gcalId: true, gcalIcalUrl: true } }),
   ]);
+  // Appointments already in the clinic's Google Calendar (Justdial, phone, …) take capacity too.
+  // (capped at 3 s so a slow Google response can never hold up a booking transaction)
+  const external = loc ? await Promise.race([externalBusy(loc, date), new Promise<[]>((r) => setTimeout(() => r([]), 3000))]) : [];
   if (blocked.some((b) => !b.startTime)) return { open: false, slots: [], closedReason: blocked.find((b) => !b.startTime)?.reason || "Unavailable on this day" };
 
   const open = tmin(rules.openTime);
@@ -105,7 +110,8 @@ export async function computeSlots(
   for (let t = open; t + dur <= close; t += step) {
     const end = t + dur;
     const isBlocked = blocked.some((b) => b.startTime && b.endTime && tmin(b.startTime) < end && tmin(b.endTime) > t);
-    const overlapping = existing.filter((b) => tmin(b.time) < end && tmin(b.time) + b.durationMin > t).length;
+    const overlapping =
+      existing.filter((b) => tmin(b.time) < end && tmin(b.time) + b.durationMin > t).length + external.filter((x) => x.start < end && x.end > t).length;
     const remaining = Math.max(0, rules.capacity - overlapping);
     let reason: Slot["reason"];
     if (isBlocked) reason = "blocked";

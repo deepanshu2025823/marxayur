@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { BookingError, createBooking } from "@/lib/booking";
 import { notifyBooking } from "@/lib/notify";
+import { syncBookingToGoogle } from "@/lib/gcal";
 import { clientIp, throttle } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { audit } from "@/lib/audit";
@@ -24,8 +25,13 @@ export async function POST(req: Request) {
     const res = await createBooking(body, { source: "website", idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey.slice(0, 80) : null });
     if (!res.duplicate && res.id) {
       await audit(null, "booking.create", "booking", res.id, `Website booking ${res.reference}`);
-      await notifyBooking(res.id, "booking.received");
-      if (res.status === "CONFIRMED") await notifyBooking(res.id, "booking.confirmed");
+      const id = res.id;
+      // Emails and the Google Calendar entry go out after the response, so the customer isn't kept waiting.
+      after(async () => {
+        await syncBookingToGoogle(id);
+        await notifyBooking(id, "booking.received");
+        if (res.status === "CONFIRMED") await notifyBooking(id, "booking.confirmed");
+      });
     }
     return NextResponse.json({ ok: true, reference: res.reference, status: res.status ?? null });
   } catch (e) {

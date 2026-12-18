@@ -1,5 +1,7 @@
 "use server";
 
+import { invalidateAuthCache } from "@/lib/auth";
+
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { createSession, getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
@@ -15,6 +17,7 @@ export async function updateProfile(_: ActionState, f: FormData): Promise<Action
       .parse({ name: fd.str(f, "name"), phone: fd.opt(f, "phone") });
     await db.user.update({ where: { id: user.id }, data });
     await audit(user, "profile.update", "user", user.id, "Updated own profile");
+    invalidateAuthCache();
     return { ok: true, message: "Profile updated" };
   } catch (e) {
     return toActionError(e);
@@ -37,6 +40,7 @@ export async function changePassword(_: ActionState, f: FormData): Promise<Actio
     // signs out every other device; keep this one signed in
     await createSession(updated.id, updated.sessionVersion);
     await audit(user, "profile.password", "user", user.id, "Changed own password");
+    invalidateAuthCache();
     return { ok: true, message: "Password changed. Other devices have been signed out." };
   } catch (e) {
     return toActionError(e);

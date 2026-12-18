@@ -1,5 +1,7 @@
 "use server";
 
+import { invalidateAuthCache } from "@/lib/auth";
+
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { fd, guarded } from "@/lib/action";
@@ -24,6 +26,7 @@ export const saveRolePermissions = guarded("permissions.manage", async (actor, f
   const added = after.filter((k) => !before.includes(k));
   const removed = before.filter((k) => !after.includes(k));
   await audit(actor, "permission.role_change", "role", roleId, `${role.name}: +${added.length} / -${removed.length} permissions`, { permissions: before, removed }, { permissions: after, added });
+  invalidateAuthCache();
   return { ok: true, message: `Permissions for ${role.name} saved (${added.length} added, ${removed.length} removed)` };
 });
 
@@ -44,6 +47,7 @@ export const saveRole = guarded("permissions.manage", async (actor, f) => {
     await db.role.update({ where: { id }, data: { ...d, description: d.description || null } });
     await db.user.updateMany({ where: { roleId: id }, data: { sessionVersion: { increment: 1 } } });
     await audit(actor, "role.update", "role", id, `Role ${r.name} updated`, r, d);
+    invalidateAuthCache();
     return { ok: true, message: "Role saved" };
   }
   const d = roleSchema.parse({ name: fd.str(f, "name"), key: fd.str(f, "key"), description: fd.str(f, "description"), level: fd.str(f, "level") });
@@ -54,6 +58,7 @@ export const saveRole = guarded("permissions.manage", async (actor, f) => {
     await db.rolePermission.createMany({ data: src.filter((s) => !RESERVED.has(s.permission.key)).map((s) => ({ roleId: role.id, permissionId: s.permissionId })) });
   }
   await audit(actor, "role.create", "role", role.id, `Created role ${role.name}`, null, d);
+  invalidateAuthCache();
   return { ok: true, message: "Role created", redirectTo: `/admin/roles/${role.id}/` };
 });
 
@@ -65,6 +70,7 @@ export const deleteRole = guarded("permissions.manage", async (actor, f) => {
   if (r._count.users) return { ok: false, error: "Reassign this role's users first." };
   await db.role.delete({ where: { id } });
   await audit(actor, "role.delete", "role", id, `Deleted role ${r.name}`, r, null);
+  invalidateAuthCache();
   return { ok: true, message: "Role deleted", redirectTo: "/admin/roles/" };
 });
 
@@ -86,5 +92,6 @@ export const saveUserOverrides = guarded("permissions.manage", async (actor, f) 
   const after = Object.fromEntries(rows.map((r) => [byId.get(r.permissionId)!, r.allow ? "allow" : "deny"]));
   await db.$transaction([db.userPermission.deleteMany({ where: { userId } }), db.userPermission.createMany({ data: rows })]);
   await audit(actor, "permission.user_override", "user", userId, `Overrides for ${target.email}: ${rows.length} set`, before, after);
+  invalidateAuthCache();
   return { ok: true, message: "User permission overrides saved" };
 });

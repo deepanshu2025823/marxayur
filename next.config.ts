@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["zod"],
     inlineCss: true,
     serverActions: { bodySizeLimit: "8mb" },
+    // Admin: a page visited in the last 30 s re-opens instantly from the client cache.
+    // Every save calls router.refresh(), which clears this cache, so edits always show fresh data.
+    staleTimes: { dynamic: 30, static: 300 },
   },
   async headers() {
     return [

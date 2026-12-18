@@ -1,5 +1,7 @@
 "use server";
 
+import { invalidateAuthCache } from "@/lib/auth";
+
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { fd, guarded } from "@/lib/action";
@@ -32,6 +34,7 @@ export const saveUser = guarded(["users.create", "users.edit"], async (actor, f)
     const u = await db.user.create({ data: { ...d, phone: d.phone || null, roleId, locationId, isActive, passwordHash: await hashPassword(password) } });
     if (teamMemberId) await db.teamMember.update({ where: { id: teamMemberId }, data: { userId: u.id } });
     await audit(actor, "user.create", "user", u.id, `Created ${u.email} as ${newRole.name}`, null, { ...d, role: newRole.key, locationId, isActive });
+    invalidateAuthCache();
     return { ok: true, message: "User created", redirectTo: `/admin/users/${u.id}/` };
   }
 
@@ -64,6 +67,7 @@ export const saveUser = guarded(["users.create", "users.edit"], async (actor, f)
     { name: target.name, email: target.email, role: target.role.key, isActive: target.isActive, locationId: target.locationId },
     { ...d, role: self ? target.role.key : newRole.key, isActive: self ? target.isActive : isActive, locationId },
   );
+  invalidateAuthCache();
   return { ok: true, message: "User saved" };
 });
 
@@ -74,6 +78,7 @@ export const toggleUserActive = guarded("users.edit", async (actor, f) => {
   assertCanManage(actor, { roleKey: t.role.key, roleLevel: t.role.level });
   await db.user.update({ where: { id }, data: { isActive: !t.isActive, sessionVersion: { increment: 1 } } });
   await audit(actor, "user.access", "user", id, `${t.email} ${t.isActive ? "deactivated" : "activated"}`, { isActive: t.isActive }, { isActive: !t.isActive });
+  invalidateAuthCache();
   return { ok: true, message: t.isActive ? "User deactivated" : "User activated" };
 });
 
@@ -83,6 +88,7 @@ export const forceLogout = guarded("users.edit", async (actor, f) => {
   if (id !== actor.id) assertCanManage(actor, { roleKey: t.role.key, roleLevel: t.role.level });
   await db.user.update({ where: { id }, data: { sessionVersion: { increment: 1 } } });
   await audit(actor, "user.force_logout", "user", id, `Signed out all sessions of ${t.email}`);
+  invalidateAuthCache();
   return { ok: true, message: "All sessions signed out" };
 });
 
@@ -95,5 +101,6 @@ export const deleteUser = guarded("users.delete", async (actor, f) => {
   await db.teamMember.updateMany({ where: { userId: id }, data: { userId: null } });
   await db.user.delete({ where: { id } });
   await audit(actor, "user.delete", "user", id, `Deleted ${t.email}`, { email: t.email, role: t.role.key }, null);
+  invalidateAuthCache();
   return { ok: true, message: "User deleted", redirectTo: "/admin/users/" };
 });

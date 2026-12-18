@@ -9,6 +9,8 @@ import { audit } from "@/lib/audit";
 import { bookingScope } from "@/lib/rbac-admin";
 import { assertSlotAvailable, BookingError, createBooking, dateStr, isDateStr, lockLocation, PAYMENT_STATUSES, recalcPaymentStatus, toDbDate } from "@/lib/booking";
 import { notifyBooking, STATUS_EVENT } from "@/lib/notify";
+import { removeGoogleEvent, syncBookingToGoogle } from "@/lib/gcal";
+import { after } from "next/server";
 
 async function scopedBooking(user: SessionUser, id: number, extra: Prisma.BookingInclude = {}) {
   const b = await db.booking.findFirst({ where: { AND: [{ id }, bookingScope(user)] }, include: { customer: true, ...extra } });
@@ -45,10 +47,15 @@ export async function createManualBooking(_: ActionState, f: FormData): Promise<
     );
     if (!res.duplicate && res.id) {
       await audit(user, "booking.create", "booking", res.id, `Manual booking ${res.reference}`);
-      if (fd.bool(f, "notify")) {
-        await notifyBooking(res.id, "booking.received");
-        if (res.status === "CONFIRMED") await notifyBooking(res.id, "booking.confirmed");
-      }
+      const id = res.id;
+      const notify = fd.bool(f, "notify");
+      after(async () => {
+        await syncBookingToGoogle(id);
+        if (notify) {
+          await notifyBooking(id, "booking.received");
+          if (res.status === "CONFIRMED") await notifyBooking(id, "booking.confirmed");
+        }
+      });
     }
     return { ok: true, message: `Booking ${res.reference} created`, redirectTo: res.id ? `/admin/bookings/${res.id}/` : "/admin/bookings/" };
   } catch (e) {
@@ -86,7 +93,11 @@ export async function changeStatus(_: ActionState, f: FormData): Promise<ActionS
       await tx.bookingHistory.create({ data: { bookingId: id, action: "status", fromValue: b.status, toValue: to, note, userId: user.id, userName: user.name } });
     });
     await audit(user, "booking.status", "booking", id, `${b.reference}: ${b.status} → ${to}`, { status: b.status }, { status: to });
-    if (STATUS_EVENT[to] && fd.bool(f, "notify")) await notifyBooking(id, STATUS_EVENT[to]!);
+    const notify = !!STATUS_EVENT[to] && fd.bool(f, "notify");
+    after(async () => {
+      await syncBookingToGoogle(id);
+      if (notify) await notifyBooking(id, STATUS_EVENT[to]!);
+    });
     return { ok: true, message: `Status updated to ${to.replace("_", " ").toLowerCase()}` };
   } catch (e) {
     return err(e);
@@ -113,7 +124,11 @@ export async function rescheduleBooking(_: ActionState, f: FormData): Promise<Ac
       });
     });
     await audit(user, "booking.reschedule", "booking", id, `${b.reference} moved to ${date} ${time}`, { date: dateStr(b.date), time: b.time, locationId: b.locationId }, { date, time, locationId: loc });
-    if (fd.bool(f, "notify")) await notifyBooking(id, "booking.rescheduled");
+    const notify = fd.bool(f, "notify");
+    after(async () => {
+      await syncBookingToGoogle(id);
+      if (notify) await notifyBooking(id, "booking.rescheduled");
+    });
     return { ok: true, message: "Booking rescheduled" };
   } catch (e) {
     return err(e);
@@ -168,6 +183,7 @@ export async function updateBookingDetails(_: ActionState, f: FormData): Promise
     await db.booking.update({ where: { id }, data });
     await db.bookingHistory.create({ data: { bookingId: id, action: "edit", note: "Details updated", userId: user.id, userName: user.name } });
     await audit(user, "booking.edit", "booking", id, `${b.reference} details updated`);
+    after(() => syncBookingToGoogle(id));
     return { ok: true, message: "Booking updated" };
   } catch (e) {
     return err(e);
@@ -250,7 +266,7 @@ export async function resendNotification(_: ActionState, f: FormData): Promise<A
     const id = fd.int(f, "id");
     const event = fd.str(f, "event");
     const b = await scopedBooking(user, id);
-    await notifyBooking(id, event);
+    after(() => notifyBooking(id, event));
     await audit(user, "notification.send", "booking", id, `${event} sent for ${b.reference}`);
     return { ok: true, message: "Notification sent (see log below)" };
   } catch (e) {
@@ -263,7 +279,9 @@ export async function deleteBooking(_: ActionState, f: FormData): Promise<Action
     const user = await assertPermission("bookings.delete");
     const id = fd.int(f, "id");
     const b = await scopedBooking(user, id);
+    const gcal = await db.location.findUnique({ where: { id: b.locationId }, select: { gcalId: true } });
     await db.booking.delete({ where: { id } });
+    after(() => removeGoogleEvent(gcal?.gcalId ?? null, id));
     await audit(user, "booking.delete", "booking", id, `Deleted booking ${b.reference}`, { reference: b.reference, customer: b.customer.name, date: dateStr(b.date), time: b.time }, null);
     return { ok: true, message: "Booking deleted", redirectTo: "/admin/bookings/" };
   } catch (e) {

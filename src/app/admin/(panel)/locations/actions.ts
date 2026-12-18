@@ -2,10 +2,11 @@
 
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { fd, guarded } from "@/lib/action";
+import { fd, guarded, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { purgeCms } from "@/lib/revalidate";
 import { slugify } from "@/lib/utils";
+import { clearBusyCache, testCalendar } from "@/lib/gcal";
 import { moveRow, need, nextSortOrder } from "@/components/admin/cms/server";
 
 const o = (n: number) => z.string().max(n).nullable();
@@ -24,6 +25,8 @@ const schema = z.object({
   hoursText: o(191),
   mapEmbed: z.string().nullable(),
   mapLink: o(500),
+  gcalId: o(255),
+  gcalIcalUrl: z.string().max(2000).nullable(),
   pageHref: o(255),
   lat: z.number().min(-90).max(90).nullable(),
   lng: z.number().min(-180).max(180).nullable(),
@@ -38,7 +41,7 @@ function embedSrc(v: string | null) {
   return (m ? m[1] : v).trim();
 }
 
-export const saveLocation = guarded(["locations.create", "locations.edit"], async (user, f) => {
+export const saveLocation = guarded(["locations.create", "locations.edit"], async (user, f): Promise<ActionState> => {
   const id = fd.optInt(f, "id");
   need(user, id ? "locations.edit" : "locations.create");
   const name = fd.str(f, "name");
@@ -57,6 +60,8 @@ export const saveLocation = guarded(["locations.create", "locations.edit"], asyn
     hoursText: fd.opt(f, "hoursText"),
     mapEmbed: embedSrc(fd.opt(f, "mapEmbed")),
     mapLink: fd.opt(f, "mapLink"),
+    gcalId: fd.opt(f, "gcalId"),
+    gcalIcalUrl: fd.opt(f, "gcalIcalUrl"),
     pageHref: fd.opt(f, "pageHref"),
     lat: fd.num(f, "lat"),
     lng: fd.num(f, "lng"),
@@ -64,6 +69,8 @@ export const saveLocation = guarded(["locations.create", "locations.edit"], asyn
     isActive: fd.bool(f, "isActive"),
   });
   if (data.mapEmbed && !/^https:\/\/(www\.)?google\.[a-z.]+\/maps/.test(data.mapEmbed)) return { ok: false, error: "Map embed must be a Google Maps embed URL.", fieldErrors: { mapEmbed: "Invalid" } };
+  if (data.gcalIcalUrl && !/^(https|webcal):\/\/calendar\.google\.com\/calendar\/ical\//i.test(data.gcalIcalUrl))
+    return { ok: false, error: "Use the calendar's “Secret address in iCal format” from Google Calendar settings.", fieldErrors: { gcalIcalUrl: "Invalid" } };
   if (id) {
     const before = await db.location.findUnique({ where: { id } });
     await db.location.update({ where: { id }, data });
@@ -75,6 +82,7 @@ export const saveLocation = guarded(["locations.create", "locations.edit"], asyn
     await audit(user, "location.create", "location", r.id, `Created clinic ${data.name}`);
   }
   purgeCms();
+  clearBusyCache();
   return { ok: true, message: "Clinic saved", redirectTo: "/admin/locations/" };
 });
 
@@ -102,4 +110,12 @@ export const toggleLocation = guarded("locations.edit", async (user, f) => {
   await audit(user, "location.toggle", "location", id, `${r.isActive ? "Deactivated" : "Activated"} ${r.name}`);
   purgeCms();
   return { ok: true, message: r.isActive ? "Deactivated" : "Activated" };
+});
+
+export const testLocationCalendar = guarded("locations.edit", async (_user, f) => {
+  const id = fd.int(f, "id");
+  const loc = await db.location.findUnique({ where: { id }, select: { id: true, gcalId: true, gcalIcalUrl: true } });
+  if (!loc) return { ok: false, error: "Clinic not found" };
+  const r = await testCalendar(loc);
+  return r.ok ? { ok: true, message: r.message } : { ok: false, error: r.message };
 });

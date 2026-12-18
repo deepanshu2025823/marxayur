@@ -9,11 +9,18 @@ import { AutoFilterForm } from "@/components/admin/AutoFilterForm";
 import { STATUS_META } from "@/components/admin/dashboard";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
+import { calendarLinked, externalBusy } from "@/lib/gcal";
 
 export const metadata: Metadata = { title: "Calendar" };
 
 const fmt = (s: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { ...o, timeZone: "UTC" }).format(toDbDate(s));
-const STATUS = Object.fromEntries(STATUS_META.map((s) => [s.key, s]));
+const STATUS: Record<string, { key: string; label: string; color: string; icon: string }> = {
+  ...Object.fromEntries(STATUS_META.map((s) => [s.key, s])),
+  GOOGLE: { key: "GOOGLE", label: "Google Calendar", color: "#4285f4", icon: "event" },
+};
+/** Bookings open in the admin; appointments that came from Google Calendar open that day in Google Calendar. */
+const evHref = (ev: { id: number; day?: string }) =>
+  ev.id < 0 && ev.day ? `https://calendar.google.com/calendar/r/day/${ev.day.replace(/-/g, "/")}` : `/admin/bookings/${ev.id}/`;
 const HOUR = 64; // px per hour in time grids
 
 type Ev = {
@@ -28,6 +35,7 @@ type Ev = {
   locationId: number;
   doctor: string | null;
   ref: string;
+  day?: string;
 };
 
 /** Assigns side-by-side lanes to overlapping events (classic calendar layout). */
@@ -106,7 +114,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
       orderBy: [{ date: "asc" }, { time: "asc" }],
       take: 2000,
     }),
-    db.location.findMany({ where: { isActive: true }, select: { id: true, name: true, shortName: true }, orderBy: { sortOrder: "asc" } }),
+    db.location.findMany({ where: { isActive: true }, select: { id: true, name: true, shortName: true, gcalId: true, gcalIcalUrl: true }, orderBy: { sortOrder: "asc" } }),
     full ? db.user.findMany({ where: { isActive: true, role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
 
@@ -128,6 +136,18 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
       ref: b.reference,
     };
     byDay.set(k, [...(byDay.get(k) ?? []), ev]);
+  }
+
+  // Appointments from each clinic's linked Google Calendar (Justdial, phone, …)
+  if (full) {
+    const linked = locations.filter((l) => (!location || l.id === +location) && calendarLinked(l));
+    const ext = await Promise.all(linked.map(async (l) => (await externalBusy(l, start, end)).map((x) => ({ ...x, l }))));
+    let n = 0;
+    for (const x of ext.flat()) {
+      const ev: Ev = { id: -++n, start: x.start, end: Math.max(x.end, x.start + 15), time: mtime(x.start), status: "GOOGLE", name: x.title, service: "From Google Calendar", clinic: x.l.shortName, locationId: x.l.id, doctor: null, ref: "", day: x.date };
+      byDay.set(x.date, [...(byDay.get(x.date) ?? []), ev]);
+    }
+    if (n) for (const [k, list] of byDay) byDay.set(k, list.sort((a, b) => a.start - b.start));
   }
 
   // Visible hours: at least 9:00–19:00, widened to fit every appointment.
@@ -156,7 +176,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
     const tiny = h < 44;
     return (
       <Link
-        href={`/admin/bookings/${ev.id}/`}
+        href={evHref(ev)}
         title={`${fmtTime12(ev.time)}–${fmtTime12(mtime(ev.end))} · ${ev.name} · ${ev.service} · ${ev.clinic}${ev.doctor ? ` · ${ev.doctor}` : ""} · ${humanize(ev.status)}`}
         className={cn(
           "absolute overflow-hidden rounded-lg border-l-[3px] bg-white px-2 py-1 text-[12px] leading-tight shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-black/5 transition hover:z-20 hover:shadow-lift focus-visible:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
@@ -227,7 +247,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
     const meta = STATUS[ev.status] ?? STATUS.NO_SHOW;
     return (
       <li key={ev.id}>
-        <Link href={`/admin/bookings/${ev.id}/`} className="flex items-stretch gap-3 px-4 py-3 transition hover:bg-gray-50">
+        <Link href={evHref(ev)} className="flex items-stretch gap-3 px-4 py-3 transition hover:bg-gray-50">
           <span className="w-16 shrink-0 text-sm">
             <span className="block font-medium tabular-nums">{fmtTime12(ev.time)}</span>
             <span className="block text-[11px] text-muted">{ev.end - ev.start} min</span>
@@ -445,7 +465,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
                         return (
                           <Link
                             key={ev.id}
-                            href={`/admin/bookings/${ev.id}/`}
+                            href={evHref(ev)}
                             title={`${fmtTime12(ev.time)} · ${ev.name} · ${ev.service} · ${meta.label}`}
                             className="flex min-h-6 items-center gap-1.5 truncate rounded-md px-1.5 text-[11px] transition hover:bg-gray-100"
                           >
@@ -484,7 +504,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/admin/c
 
       {/* Legend */}
       <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted" aria-label="Status colours">
-        {STATUS_META.filter((s) => s.key !== "CANCELLED" || showCancelled).map((s) => (
+        {[...STATUS_META, ...(full && locations.some((l) => calendarLinked(l)) ? [STATUS.GOOGLE] : [])].filter((s) => s.key !== "CANCELLED" || showCancelled).map((s) => (
           <li key={s.key} className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ background: s.color }} aria-hidden />
             {s.label}

@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { createSession, clientIp, hashPassword, throttle, verifyPassword } from "@/lib/auth";
+import { createSession, clientIp, hashPassword, invalidateAuthCache, throttle, verifyPassword } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { emailLayout, sendMail } from "@/lib/mailer";
 import { siteUrl } from "@/lib/utils";
@@ -73,6 +73,7 @@ export async function resetPasswordAction(_: AuthState, fd: FormData): Promise<A
     where: { id: user.id },
     data: { passwordHash: await hashPassword(pw), resetToken: null, resetTokenExpiry: null, sessionVersion: { increment: 1 } },
   });
+  invalidateAuthCache();
   await audit({ id: user.id }, "auth.reset_password", "user", user.id, "Password reset via email link");
   redirect("/admin/login/?reset=1");
 }

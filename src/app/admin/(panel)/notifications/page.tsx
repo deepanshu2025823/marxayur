@@ -86,6 +86,15 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
                           <Input name="subject" id={`subject-${t.id}`} defaultValue={t.subject ?? ""} />
                         </Field>
                       )}
+                      {channel === "WHATSAPP" && (
+                        <Field
+                          label="Meta template name (optional)"
+                          name="subject"
+                          hint="WhatsApp Cloud API: name of the approved template, e.g. booking_confirmed or booking_confirmed:en_GB. Each {{variable}} in the message below fills {{1}}, {{2}}, … in order. Leave blank to send the message as plain text (only delivered within 24 h of the customer's last message)."
+                        >
+                          <Input name="subject" id={`subject-${t.id}`} defaultValue={t.subject ?? ""} placeholder="booking_confirmed" className="font-mono text-xs" />
+                        </Field>
+                      )}
                       <Field label={channel === "EMAIL" ? "Body (HTML)" : "Message"} name="body">
                         <Textarea name="body" id={`body-${t.id}`} rows={channel === "EMAIL" ? 6 : 3} defaultValue={t.body} className="font-mono text-xs" />
                       </Field>

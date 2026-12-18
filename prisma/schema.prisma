@@ -273,6 +273,8 @@ model Location {
   hoursText    String?        @db.VarChar(191)
   mapEmbed     String?        @db.Text
   mapLink      String?        @db.VarChar(500)
+  gcalId       String?        @db.VarChar(255) // Google Calendar ID for two-way sync
+  gcalIcalUrl  String?        @db.Text // secret iCal address (read-only fallback)
   pageHref     String?        @db.VarChar(255)
   lat          Float?
   lng          Float?

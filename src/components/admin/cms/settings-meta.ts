@@ -25,6 +25,7 @@ export const SETTINGS_META: Record<string, Record<string, FieldMeta>> = {
     consultTitle: { label: "Header phone dropdown title" },
     whatsappFloat: { label: "Floating WhatsApp button" },
     preloader: { label: "Show brand preloader on first load" },
+    adminPreloader: { label: "Admin panel preloader", hint: "Shows a loading bar at the top and a logo spinner while admin pages load." },
   },
   booking: {
     enabled: { label: "Online booking enabled" },
@@ -43,7 +44,7 @@ export const SETTINGS_META: Record<string, Record<string, FieldMeta>> = {
     smsEnabled: { label: "SMS notifications enabled" },
     smsProvider: { label: "SMS provider", hint: "Provider credentials are configured in environment variables." },
     whatsappEnabled: { label: "WhatsApp notifications enabled" },
-    whatsappProvider: { label: "WhatsApp provider" },
+    whatsappProvider: { label: "WhatsApp provider", hint: "“meta” = WhatsApp Business Cloud API (WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID on the server), or “webhook”." },
     reminderHoursBefore: { type: "number", label: "Reminder (hours before appointment)" },
   },
   pwa: {

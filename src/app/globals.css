@@ -81,7 +81,7 @@
 .ui-roboto .mi { font-size: 1.25em; }
 
 @layer components {
-  .container-x { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .container-x { @apply mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-10 2xl:px-16; }
   .eyebrow {
     @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brand-600;
   }
@@ -155,3 +155,9 @@ html.ma-seen #ma-preloader { display: none; }
 @keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
 .drawer-in { animation: drawer-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
+
+/* Admin preloader bar */
+@keyframes navprog {
+  from { transform: scaleX(0.02); }
+  to { transform: scaleX(0.9); }
+}

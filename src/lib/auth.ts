@@ -57,6 +57,21 @@ export type SessionUser = {
   permissions: Set<string>;
 };
 
+/*
+ * The database is a long way from the server (each query is a ~200 ms round trip), and loading a
+ * user's role + permissions takes several queries. The resolved user is kept in memory for a short
+ * time; every action that changes users, roles or permissions calls invalidateAuthCache(), so
+ * changes still apply on the very next request.
+ */
+const AUTH_TTL = 60_000;
+const globalAuth = globalThis as unknown as { __maAuthCache?: Map<number, { sv: number | undefined; exp: number; user: SessionUser }> };
+const AUTH_CACHE = (globalAuth.__maAuthCache ??= new Map());
+
+export function invalidateAuthCache(userId?: number) {
+  if (userId == null) AUTH_CACHE.clear();
+  else AUTH_CACHE.delete(userId);
+}
+
 /**
  * Loads the logged-in user and their *effective* permissions from the DB on every request,
  * so permission changes take effect immediately (requirement 2A).
@@ -72,6 +87,8 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     return null;
   }
   if (!payload.uid) return null;
+  const hit = AUTH_CACHE.get(payload.uid);
+  if (hit && hit.sv === payload.sv && hit.exp > Date.now()) return hit.user;
   const user = await db.user.findUnique({
     where: { id: payload.uid },
     include: {
@@ -93,7 +110,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     }
     perms.delete("permissions.manage");
   }
-  return {
+  const sessionUser: SessionUser = {
     id: user.id,
     name: user.name,
     email: user.email,
@@ -105,6 +122,8 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     isSuperAdmin,
     permissions: perms,
   };
+  AUTH_CACHE.set(user.id, { sv: user.sessionVersion, exp: Date.now() + AUTH_TTL, user: sessionUser });
+  return sessionUser;
 });
 
 export function can(user: SessionUser | null | undefined, perm: string) {

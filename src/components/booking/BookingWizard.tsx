@@ -230,10 +230,10 @@ export function BookingWizard({ initialService, initialLocation }: { initialServ
         ))}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="card p-4 sm:p-6">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="card min-w-0 p-4 sm:p-6">
           {step === 0 && (
-            <fieldset>
+            <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Choose your clinic</legend>
               <p className="mt-1 text-sm text-muted">{opts.settings.intro}</p>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -258,7 +258,7 @@ export function BookingWizard({ initialService, initialLocation }: { initialServ
           )}
 
           {step === 1 && (
-            <fieldset>
+            <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Select a treatment</legend>
               <div className="no-scrollbar -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
                 {categories.map((c) => (
@@ -302,27 +302,9 @@ export function BookingWizard({ initialService, initialLocation }: { initialServ
           )}
 
           {step === 2 && (
-            <fieldset>
+            <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Pick a date & time</legend>
-              <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6" role="listbox" aria-label="Dates">
-                {days.map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    role="option"
-                    aria-selected={d === date}
-                    onClick={() => setDate(d)}
-                    className={cn(
-                      "flex w-16 shrink-0 snap-start flex-col items-center rounded-2xl border py-2.5 transition",
-                      d === date ? "border-brand-600 bg-brand-600 text-white shadow-soft" : "border-line bg-white hover:border-brand-300",
-                    )}
-                  >
-                    <span className="text-[11px] font-semibold uppercase opacity-80">{dayLabel(d, { weekday: "short" })}</span>
-                    <span className="text-xl font-bold leading-tight">{dayLabel(d, { day: "numeric" })}</span>
-                    <span className="text-[11px] opacity-80">{dayLabel(d, { month: "short" })}</span>
-                  </button>
-                ))}
-              </div>
+              <DateStrip days={days} value={date} onChange={setDate} />
               <div className="mt-5" aria-live="polite">
                 {slotsLoading ? (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -533,6 +515,72 @@ function TextField({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Horizontally scrollable date picker that never widens its container. */
+function DateStrip({ days, value, onChange }: { days: string[]; value: string; onChange: (d: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const [month, setMonth] = useState(days[0] ? dayLabel(days[0], { month: "long", year: "numeric" }) : "");
+
+  const sync = () => {
+    const el = ref.current;
+    if (!el) return;
+    setEdge({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4 });
+    const first = Array.from(el.children).find((c) => (c as HTMLElement).offsetLeft + (c as HTMLElement).offsetWidth > el.scrollLeft + 8) as HTMLElement | undefined;
+    if (first?.dataset.day) setMonth(dayLabel(first.dataset.day, { month: "long", year: "numeric" }));
+  };
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const sel = value ? (el.querySelector(`[data-day="${value}"]`) as HTMLElement | null) : null;
+    if (sel) el.scrollTo({ left: Math.max(0, sel.offsetLeft - el.clientWidth / 2 + sel.offsetWidth / 2), behavior: "smooth" });
+    sync();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, days.length]);
+
+  const page = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: "smooth" });
+
+  return (
+    <div className="mt-4">
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-brand-800" aria-live="polite">{month}</p>
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => page(-1)} disabled={edge.start} aria-label="Earlier dates" className="grid size-9 place-items-center rounded-full border border-line bg-white text-brand-700 transition hover:border-brand-300 disabled:opacity-35">
+            <Icon name="chevron_left" className="text-xl" />
+          </button>
+          <button type="button" onClick={() => page(1)} disabled={edge.end} aria-label="Later dates" className="grid size-9 place-items-center rounded-full border border-line bg-white text-brand-700 transition hover:border-brand-300 disabled:opacity-35">
+            <Icon name="chevron_right" className="text-xl" />
+          </button>
+        </div>
+      </div>
+      <div className="relative">
+        <div ref={ref} onScroll={sync} className="no-scrollbar flex w-full snap-x gap-2 overflow-x-auto scroll-smooth pb-1" role="listbox" aria-label="Dates">
+          {days.map((d) => (
+            <button
+              key={d}
+              data-day={d}
+              type="button"
+              role="option"
+              aria-selected={d === value}
+              onClick={() => onChange(d)}
+              className={cn(
+                "flex w-[4.25rem] shrink-0 snap-start flex-col items-center rounded-2xl border py-2.5 transition",
+                d === value ? "border-brand-600 bg-brand-600 text-white shadow-soft" : "border-line bg-white hover:border-brand-300",
+              )}
+            >
+              <span className="text-[11px] font-semibold uppercase opacity-80">{dayLabel(d, { weekday: "short" })}</span>
+              <span className="text-xl font-bold leading-tight">{dayLabel(d, { day: "numeric" })}</span>
+              <span className="text-[11px] opacity-80">{dayLabel(d, { month: "short" })}</span>
+            </button>
+          ))}
+        </div>
+        {!edge.start && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white to-transparent" />}
+        {!edge.end && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent" />}
+      </div>
     </div>
   );
 }

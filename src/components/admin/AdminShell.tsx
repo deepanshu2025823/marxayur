@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
 import type { NavGroup } from "@/lib/admin-nav";
 import { Toaster } from "./client";
+import { NavProgress } from "./NavProgress";
 
 type U = { name: string; email: string; roleName: string; avatar: string | null };
 type BottomItem = { href: string; label: string; icon: string };
@@ -25,6 +26,7 @@ export function AdminShell({
   user,
   badges = {},
   canCreateBooking = false,
+  preloader = true,
   children,
 }: {
   nav: NavGroup[];
@@ -33,6 +35,8 @@ export function AdminShell({
   /** Counts shown next to nav items, keyed by href. */
   badges?: Record<string, number>;
   canCreateBooking?: boolean;
+  /** Show the top loading bar while pages load (Settings → General → Admin panel preloader). */
+  preloader?: boolean;
   children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -139,6 +143,11 @@ export function AdminShell({
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:shadow-lift">
         Skip to content
       </a>
+      {preloader && (
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
+      )}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] bg-gradient-to-b from-brand-800 to-brand-900 lg:block">{Sidebar}</aside>
 
       {open && (

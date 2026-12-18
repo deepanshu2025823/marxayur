@@ -20,6 +20,7 @@ export type GeneralSettings = {
   consultTitle: string; // header dropdown heading "Call for Consultation"
   whatsappFloat: boolean;
   preloader: boolean;
+  adminPreloader: boolean; // loading bar + spinner in the admin / doctor panels
 };
 
 export type SeoGlobal = {
@@ -100,7 +101,7 @@ export const DEFAULTS = {
       "Authentic Kerala Ayurveda in the United Kingdom. Experience the timeless healing heritage with professionally qualified practitioners using pure traditional herbal formulations.",
     footerNote: "This facility provides professional, health-oriented Ayurvedic treatments only.",
     copyright: "© {year} Marx Ayur. All rights reserved.",
-    credit: { label: "A Digital Work by Outrift Media", href: "" },
+    credit: { label: "", href: "" },
     socials: [],
     newsletter: { enabled: true, title: "Stay Connected", text: "Get Ayurvedic tips & wellness insights delivered to your inbox." },
     topBar: { enabled: false, text: "" },
@@ -108,6 +109,7 @@ export const DEFAULTS = {
     consultTitle: "Call for Consultation",
     whatsappFloat: true,
     preloader: true,
+    adminPreloader: true,
   } as GeneralSettings,
   "seo.global": {
     titleTemplate: "%s",

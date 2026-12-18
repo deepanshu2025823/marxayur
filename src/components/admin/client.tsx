@@ -93,8 +93,9 @@ export function ActionForm({
       if (state.message) toast(state.message, "ok");
       if (resetOnSuccess) ref.current?.reset();
       onSuccess?.(state);
+      // Always clear the client cache after a save, so lists/details opened next show fresh data.
+      router.refresh();
       if (state.redirectTo) router.push(state.redirectTo);
-      else router.refresh();
     } else if (state.error) toast(state.error, "err");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);

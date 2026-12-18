@@ -8,6 +8,8 @@ import { ActionForm, ListField } from "@/components/admin/client";
 import { FormFooter } from "@/components/admin/cms/FormFooter";
 import { jsonArr } from "@/components/admin/cms/server";
 import { saveLocation } from "../actions";
+import { apiConfigured, serviceAccountEmail } from "@/lib/gcal";
+import { CalendarTest } from "./CalendarTest";
 
 export const metadata: Metadata = { title: "Clinic" };
 
@@ -53,6 +55,28 @@ export default async function Page({ params }: IdProps) {
               </Field>
               {t("mapLink", "Directions link", "https://maps.google.com/…")}
               {r?.mapEmbed && <iframe src={r.mapEmbed} title="Map preview" className="h-56 w-full rounded-xl border border-line" loading="lazy" />}
+            </div>
+          </Card>
+          <Card title="Google Calendar sync">
+            <div className="space-y-4 text-sm">
+              <p className="text-muted">
+                Link this clinic&apos;s Google Calendar so appointments booked elsewhere (Justdial, phone, walk-ins) block those times online, and website
+                bookings appear in the same calendar.
+              </p>
+              <Field label="Google Calendar ID" name="gcalId" hint="Two-way sync. Google Calendar → Settings → this calendar → “Integrate calendar” → Calendar ID (often the Gmail address).">
+                <Input name="gcalId" defaultValue={r?.gcalId ?? ""} placeholder="clinic@gmail.com" />
+              </Field>
+              {apiConfigured() ? (
+                <p className="rounded-xl bg-brand-50 px-3 py-2 text-brand-800">
+                  Share the calendar with <strong className="select-all break-all">{serviceAccountEmail()}</strong> and choose “Make changes to events”.
+                </p>
+              ) : (
+                <p className="rounded-xl bg-gold-50 px-3 py-2 text-gold-600">Two-way sync needs the Google service account to be set up on the server. Until then, use the read-only iCal address below.</p>
+              )}
+              <Field label="Secret address in iCal format (read-only)" name="gcalIcalUrl" hint="Alternative when two-way sync isn't set up: existing appointments block those times online. Google Calendar → Settings → this calendar → “Secret address in iCal format”. Keep it private.">
+                <Input name="gcalIcalUrl" defaultValue={r?.gcalIcalUrl ?? ""} placeholder="https://calendar.google.com/calendar/ical/…/private-…/basic.ics" className="font-mono text-xs" />
+              </Field>
+              {r && (r.gcalId || r.gcalIcalUrl) && <CalendarTest id={r.id} />}
             </div>
           </Card>
         </div>

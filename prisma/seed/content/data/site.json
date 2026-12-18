@@ -49,7 +49,7 @@
       "footerAbout": "Authentic Kerala Ayurveda in the United Kingdom. Experience the timeless healing heritage with professionally qualified practitioners using pure traditional herbal formulations.",
       "footerNote": "This facility provides professional, health-oriented Ayurvedic treatments only.",
       "copyright": "© {year} Marx Ayur. All rights reserved.",
-      "credit": { "label": "A Digital Work by Outrift Media", "href": "https://outriftmedia.com/" },
+      "credit": {"href": "", "label": ""},
       "socials": [
         { "icon": "facebook", "label": "Facebook", "href": "https://www.facebook.com/share/1EPgQaJPSi/?mibextid=wwXIfr" },
         { "icon": "photo_camera", "label": "Instagram", "href": "https://www.instagram.com/_marx_ayur_/" }

@@ -78,7 +78,8 @@ export const getMenus = unstable_cache(
 export type MenuTree = Awaited<ReturnType<typeof getMenus>>["header"];
 
 export const getLocations = unstable_cache(
-  async () => db.location.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }),
+  // calendar links are private (the iCal address is a secret) – never send them to the public site
+  async () => db.location.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }], omit: { gcalId: true, gcalIcalUrl: true } }),
   ["locations"],
   opts,
 );

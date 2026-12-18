@@ -15,7 +15,7 @@ export const NOTIFY_EVENTS = [
 ] as const;
 export const CHANNELS = ["EMAIL", "SMS", "WHATSAPP"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const TEMPLATE_VARS = ["name", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "status", "price", "notes", "siteName", "statusUrl"];
+export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "status", "price", "notes", "siteName", "statusUrl"];
 
 const D = (subject: string, body: string, sms: string) => ({ subject, body, sms });
 const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> = {
@@ -75,7 +75,7 @@ export async function ensureDefaultTemplates() {
 export interface Provider {
   channel: Channel;
   isConfigured(s: NotificationSettings): boolean;
-  send(to: string, subject: string | null, body: string): Promise<void>;
+  send(to: string, subject: string | null, body: string, params?: string[]): Promise<void>;
 }
 
 const emailProvider: Provider = {
@@ -102,7 +102,54 @@ function webhookProvider(channel: "SMS" | "WHATSAPP"): Provider {
   };
 }
 
-const PROVIDERS: Record<Channel, Provider> = { EMAIL: emailProvider, SMS: webhookProvider("SMS"), WHATSAPP: webhookProvider("WHATSAPP") };
+/*
+ * WhatsApp Business (Meta Cloud API) – set whatsappProvider = "meta" in Settings → Notifications and
+ * WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID in the server environment.
+ * The WhatsApp template's "Meta template name" (stored in `subject`, optionally "name:lang") selects an
+ * approved template; the {{variables}} of the message fill its {{1}}, {{2}}, … in order of appearance.
+ */
+const META_API = "https://graph.facebook.com/v21.0";
+function metaWhatsappProvider(): Provider {
+  return {
+    channel: "WHATSAPP",
+    isConfigured: (s) => s.whatsappEnabled && s.whatsappProvider === "meta" && !!process.env.WHATSAPP_TOKEN && !!process.env.WHATSAPP_PHONE_NUMBER_ID,
+    async send(to, subject, body, params) {
+      const [name, lang] = (subject || "").split(":").map((x) => x.trim());
+      const payload = name
+        ? {
+            messaging_product: "whatsapp",
+            to: to.replace(/[^\d]/g, ""),
+            type: "template",
+            template: {
+              name,
+              language: { code: lang || "en_GB" },
+              ...(params?.length ? { components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text: text || "-" })) }] } : {}),
+            },
+          }
+        : { messaging_product: "whatsapp", to: to.replace(/[^\d]/g, ""), type: "text", text: { body, preview_url: true } };
+      const res = await fetch(`${META_API}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`WhatsApp API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    },
+  };
+}
+
+const whatsappProviders = [metaWhatsappProvider(), webhookProvider("WHATSAPP")];
+const whatsappProvider: Provider = {
+  channel: "WHATSAPP",
+  isConfigured: (s) => whatsappProviders.some((p) => p.isConfigured(s)),
+  send: () => Promise.reject(new Error("unreachable")),
+};
+function pickProvider(channel: Channel, s: NotificationSettings): Provider | undefined {
+  if (channel === "WHATSAPP") return whatsappProviders.find((p) => p.isConfigured(s));
+  return PROVIDERS[channel].isConfigured(s) ? PROVIDERS[channel] : undefined;
+}
+
+const PROVIDERS: Record<Channel, Provider> = { EMAIL: emailProvider, SMS: webhookProvider("SMS"), WHATSAPP: whatsappProvider };
 
 function intlMobile(m: string) {
   return m.startsWith("0") ? "+44" + m.slice(1) : m;
@@ -115,12 +162,13 @@ async function deliver(opts: { bookingId?: number | null; event: string; channel
   if (!to) return;
   const tpl = await db.notificationTemplate.findUnique({ where: { event_channel: { event, channel } } });
   if (!tpl || !tpl.isActive) return; // disabled template: nothing to log
-  const provider = PROVIDERS[channel];
-  if (!provider.isConfigured(settings)) return log("SKIPPED", `${channel} provider not configured`);
+  const provider = pickProvider(channel, settings);
+  if (!provider) return log("SKIPPED", `${channel} provider not configured`);
   try {
     const body = renderTemplate(tpl.body, opts.vars);
     const subject = tpl.subject ? renderTemplate(tpl.subject, opts.vars) : null;
-    await provider.send(to, subject, body);
+    const params = [...tpl.body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => String(opts.vars[m[1]] ?? ""));
+    await provider.send(to, subject, body, params);
     await log("SENT");
   } catch (e) {
     await log("FAILED", e instanceof Error ? e.message : String(e));
@@ -136,6 +184,8 @@ export async function bookingVars(bookingId: number) {
     b,
     vars: {
       name: b.customer.name,
+      customerName: b.customer.name,
+      firstName: b.customer.name.trim().split(/\s+/)[0] || "",
       reference: b.reference,
       service: b.serviceName,
       date: fmtLongDate(dateStr(b.date)),
