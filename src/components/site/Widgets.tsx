@@ -30,11 +30,29 @@ function NlBtn() {
   );
 }
 
-/* Floating WhatsApp — choose a branch */
+const WhatsAppMark = () => (
+  <svg viewBox="0 0 32 32" className="size-7" fill="currentColor" aria-hidden="true">
+    <path d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.98L4 29l8.27-1.58a12.1 12.1 0 0 0 3.77.6C22.66 28.02 28 22.66 28 16.04 28 9.42 22.66 3 16.04 3Zm0 22.86c-1.22 0-2.42-.2-3.56-.6l-.25-.09-4.9.94.97-4.75-.16-.25a9.73 9.73 0 0 1-1.5-5.14c0-5.4 4.4-9.8 9.4-9.8 5.5 0 9.84 4.4 9.84 9.87 0 5.46-4.4 9.82-9.84 9.82Zm5.4-7.33c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.48.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+  </svg>
+);
+
+/* Floating WhatsApp — opens the chat, or lets the visitor choose a branch when branches have their own numbers */
 export function WhatsAppFloat({ branches }: { branches: { slug: string; shortName: string; whatsapp: string | null }[] }) {
   const [open, setOpen] = useState(false);
   const list = branches.filter((b) => b.whatsapp);
   if (!list.length) return null;
+  if (new Set(list.map((b) => waHref(b.whatsapp))).size === 1)
+    return (
+      <a
+        href={waHref(list[0].whatsapp, "Hello Marx Ayur, I would like to book an appointment.")}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat on WhatsApp"
+        className="fixed bottom-24 right-4 z-40 grid size-14 place-items-center rounded-full bg-[#1faa53] text-white shadow-lift transition hover:scale-105 lg:bottom-6 lg:right-6"
+      >
+        <WhatsAppMark />
+      </a>
+    );
   return (
     <div className="fixed bottom-24 right-4 z-40 lg:bottom-6 lg:right-6">
       {open && (
@@ -66,9 +84,7 @@ export function WhatsAppFloat({ branches }: { branches: { slug: string; shortNam
         {open ? (
           <Icon name="close" className="text-[26px]" />
         ) : (
-          <svg viewBox="0 0 32 32" className="size-7" fill="currentColor" aria-hidden="true">
-            <path d="M16.04 3C9.4 3 4 8.36 4 14.97c0 2.11.56 4.17 1.62 5.98L4 29l8.27-1.58a12.1 12.1 0 0 0 3.77.6C22.66 28.02 28 22.66 28 16.04 28 9.42 22.66 3 16.04 3Zm0 22.86c-1.22 0-2.42-.2-3.56-.6l-.25-.09-4.9.94.97-4.75-.16-.25a9.73 9.73 0 0 1-1.5-5.14c0-5.4 4.4-9.8 9.4-9.8 5.5 0 9.84 4.4 9.84 9.87 0 5.46-4.4 9.82-9.84 9.82Zm5.4-7.33c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.48.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
-          </svg>
+          <WhatsAppMark />
         )}
       </button>
     </div>

@@ -1,11 +1,14 @@
 import { after, NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { BookingError, createBooking } from "@/lib/booking";
-import { notifyBooking } from "@/lib/notify";
+import { BookingError } from "@/lib/booking";
+import { createOrder, expireHolds, startCheckout } from "@/lib/orders";
+import { grantCustomer } from "@/lib/customer-auth";
+import { notifyBooking, notifyPaid } from "@/lib/notify";
 import { syncBookingToGoogle } from "@/lib/gcal";
 import { clientIp, throttle } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { audit } from "@/lib/audit";
+import { publicUrl } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -21,19 +24,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
   if (body.website) return NextResponse.json({ ok: true, reference: "MA-000000" }); // honeypot
+  if (body.agree !== true) return NextResponse.json({ error: "Please accept the terms to continue.", fieldErrors: { agree: "Please accept the terms to continue" } }, { status: 422 });
   try {
-    const res = await createBooking(body, { source: "website", idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey.slice(0, 80) : null });
-    if (!res.duplicate && res.id) {
-      await audit(null, "booking.create", "booking", res.id, `Website booking ${res.reference}`);
-      const id = res.id;
+    const res = await createOrder(body, { source: "website", idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey.slice(0, 80) : null });
+    const { bookingId, orderId } = res;
+    if (!res.duplicate) after(() => audit(null, "booking.create", "booking", bookingId, `Website booking ${res.reference}`));
+    after(async () => {
+      for (const id of await expireHolds()) {
+        await syncBookingToGoogle(id);
+        await notifyPaid(id);
+      }
+    });
+    if (res.payOnline) return NextResponse.json({ ok: true, reference: res.reference, status: res.status, paymentUrl: await startCheckout(orderId, publicUrl(req, "/").origin) });
+    if (!res.duplicate) {
+      // Only the browser that made the booking gets direct access to it.
+      await grantCustomer({ order: orderId });
       // Emails and the Google Calendar entry go out after the response, so the customer isn't kept waiting.
       after(async () => {
-        await syncBookingToGoogle(id);
-        await notifyBooking(id, "booking.received");
-        if (res.status === "CONFIRMED") await notifyBooking(id, "booking.confirmed");
+        await syncBookingToGoogle(bookingId);
+        if (res.status === "CONFIRMED") await notifyPaid(bookingId);
+        else await notifyBooking(bookingId, "booking.received");
       });
     }
-    return NextResponse.json({ ok: true, reference: res.reference, status: res.status ?? null });
+    return NextResponse.json({ ok: true, reference: res.reference, status: res.status });
   } catch (e) {
     if (e instanceof ZodError) {
       const fieldErrors: Record<string, string> = {};

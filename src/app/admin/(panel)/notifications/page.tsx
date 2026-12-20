@@ -50,7 +50,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/ad
         ))}
       </div>
       <p className="mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
-        SMS and WhatsApp messages are logged as <strong>SKIPPED</strong> until a provider is configured (Settings → notifications, plus SMS_WEBHOOK_URL / WHATSAPP_WEBHOOK_URL). Provider API and per-message charges are billed separately by the provider.
+        Messages go out once each channel is connected: email needs the mailbox details (SMTP) on the server, WhatsApp needs the Meta Cloud API token and phone number ID. Until then emails are logged as <strong>SKIPPED</strong>.
       </p>
       <div className="mb-4 flex gap-1 border-b border-line">
         {[

@@ -13,7 +13,7 @@ export function bookingScope(user: SessionUser): Prisma.BookingWhereInput {
   const base: Prisma.BookingWhereInput = can(user, "bookings.view")
     ? {}
     : can(user, "bookings.view_own")
-      ? { doctorId: user.id }
+      ? { practitioner: { is: { userId: user.id } } }
       : (() => {
           throw new AuthError("You do not have permission to view bookings.");
         })();
@@ -21,20 +21,22 @@ export function bookingScope(user: SessionUser): Prisma.BookingWhereInput {
 }
 
 /**
- * Branch admins: any non-Super-Admin user with a clinic set on their account only sees and
- * manages that clinic's bookings, payments and reports. Returns the clinic id, or null for all.
+ * Branch staff only see and manage their own clinic's bookings, payments and reports. Super Admins
+ * and Admins run the whole platform. Returns the clinic id, or null for every clinic.
+ * A receptionist without a clinic sees nothing (-1) instead of everything.
  */
 export function userBranch(user: SessionUser): number | null {
-  return !user.isSuperAdmin && user.locationId ? user.locationId : null;
+  if (user.isSuperAdmin || user.roleKey === "ADMIN") return null;
+  return user.locationId ?? (user.roleKey === "RECEPTIONIST" ? -1 : null);
 }
 
-/** Payments visible to the user (branch admins: only their clinic's). */
+/** Payments visible to the user (branch staff: only their clinic's). */
 export function paymentScope(user: SessionUser): Prisma.PaymentWhereInput {
   const branch = userBranch(user);
   return branch ? { booking: { locationId: branch } } : {};
 }
 
-/** Throws if a branch admin tries to use another clinic. */
+/** Throws if branch staff try to use another clinic. */
 export function assertBranch(user: SessionUser, locationId: number | null | undefined) {
   const branch = userBranch(user);
   if (branch && locationId && locationId !== branch) throw new AuthError("You can only manage bookings for your own clinic.");

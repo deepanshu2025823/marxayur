@@ -15,7 +15,7 @@ export default async function DoctorLayout({ children }: LayoutProps<"/doctor">)
   return (
     <div className={`${robotoScope} min-h-dvh bg-[#f3f6f4]`}>
       <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4">
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4">
           <Link href="/doctor/" aria-label="Marx Ayur — Doctor Panel home" className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/logo.png" alt="Marx Ayur" width={48} height={48} className="size-12 rounded-full ring-1 ring-line" />
@@ -34,7 +34,7 @@ export default async function DoctorLayout({ children }: LayoutProps<"/doctor">)
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-[1600px] px-4 py-6">{children}</main>
     </div>
   );
 }

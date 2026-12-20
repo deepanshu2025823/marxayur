@@ -37,14 +37,18 @@ export const addBlock = guarded("schedule.manage", async (user, f) => {
   const dateTo = fd.str(f, "dateTo") || date;
   const startTime = fd.opt(f, "startTime");
   const endTime = fd.opt(f, "endTime");
-  const locationId = fd.optInt(f, "locationId");
+  // "Who": a clinic, every clinic, or one practitioner (their clinic stays open).
+  const teamMemberId = Number(fd.str(f, "who").match(/^doctor:(\d+)$/)?.[1]) || null;
+  const doctor = teamMemberId ? await db.teamMember.findUnique({ where: { id: teamMemberId }, select: { name: true, locationId: true } }) : null;
+  if (teamMemberId && !doctor) return { ok: false, error: "Doctor not found" };
+  const locationId = doctor ? doctor.locationId : Number(fd.str(f, "who").match(/^clinic:(\d+)$/)?.[1]) || null;
   if (!isDateStr(date) || !isDateStr(dateTo) || dateTo < date) return { ok: false, error: "Choose a valid date range" };
   if ((startTime && !endTime) || (!startTime && endTime)) return { ok: false, error: "Enter both start and end time, or neither for a full day" };
   if (startTime && endTime && (!T.test(startTime) || !T.test(endTime) || tmin(endTime) <= tmin(startTime))) return { ok: false, error: "Invalid time range" };
   const days: string[] = [];
   for (let d = date; d <= dateTo && days.length < 366; d = new Date(Date.parse(d + "T00:00:00Z") + 86400000).toISOString().slice(0, 10)) days.push(d);
-  await db.blockedSlot.createMany({ data: days.map((d) => ({ date: toDbDate(d), startTime, endTime, locationId, reason: fd.opt(f, "reason") })) });
-  await audit(user, "schedule.block", "blockedSlot", null, `Blocked ${days.length} day(s) from ${date}${startTime ? ` ${startTime}-${endTime}` : ""}`);
+  await db.blockedSlot.createMany({ data: days.map((d) => ({ date: toDbDate(d), startTime, endTime, locationId, teamMemberId, reason: fd.opt(f, "reason") })) });
+  await audit(user, "schedule.block", "blockedSlot", null, `${doctor ? `${doctor.name}: ` : ""}Blocked ${days.length} day(s) from ${date}${startTime ? ` ${startTime}-${endTime}` : ""}`);
   return { ok: true, message: `Blocked ${days.length} day(s)` };
 });
 

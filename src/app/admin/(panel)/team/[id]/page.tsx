@@ -8,6 +8,7 @@ import { ActionForm, ImageField, ListField } from "@/components/admin/client";
 import { FormFooter } from "@/components/admin/cms/FormFooter";
 import { jsonArr } from "@/components/admin/cms/server";
 import { saveTeamMember } from "../actions";
+import { PractitionerHours, type Hours } from "./PractitionerHours";
 
 export const metadata: Metadata = { title: "Team member" };
 
@@ -46,6 +47,23 @@ export default async function Page({ params }: IdProps) {
               </Field>
             </div>
           </Card>
+          <Card title="Bookings" subtitle="Used by online booking and the booking calendar.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Male or female" name="gender" hint="Male customers are booked with male practitioners, female customers with female practitioners.">
+                <Select name="gender" defaultValue={r?.gender ?? ""}>
+                  <option value="">Not set</option>
+                  <option value="FEMALE">Female</option>
+                  <option value="MALE">Male</option>
+                </Select>
+              </Field>
+              <Field label="Email for appointments" name="notifyEmail" hint="New, moved and cancelled appointments are sent here. Empty = the linked login's email.">
+                <Input name="notifyEmail" type="email" defaultValue={r?.notifyEmail ?? ""} />
+              </Field>
+              <Toggle name="isBookable" label="Takes bookings" hint="Also needs “Show on website”." defaultChecked={r?.isBookable ?? true} />
+            </div>
+            <PractitionerHours value={(r?.weekHours as Hours) ?? null} />
+            <p className="mt-3 text-xs text-muted">For holidays and single days off, use Hours &amp; Availability → Block dates / times.</p>
+          </Card>
           <Card title="Credentials">
             <div className="grid gap-5 sm:grid-cols-2">
               <ListField name="qualifications" label="Qualifications (short)" defaultValue={jsonArr(r?.qualifications)} placeholder="BAMS" />
@@ -69,7 +87,7 @@ export default async function Page({ params }: IdProps) {
                   ))}
                 </Select>
               </Field>
-              <Field label="Linked user account" name="userId" hint="Link a Doctor login so bookings can be assigned to this practitioner.">
+              <Field label="Linked user account" name="userId" hint="Link a Doctor login so this practitioner sees their calendar in the Doctor Panel.">
                 <Select name="userId" defaultValue={r?.userId ? String(r.userId) : ""}>
                   <option value="">— none —</option>
                   {users.map((u) => (

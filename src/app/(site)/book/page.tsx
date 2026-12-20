@@ -17,9 +17,13 @@ export default async function BookPage({ searchParams }: PageProps<"/book">) {
         <div className="mb-8 max-w-2xl">
           <p className="eyebrow">Online booking</p>
           <h1 className="h-section mt-3">Book Your Appointment</h1>
-          <p className="lead mt-3">Choose your clinic, treatment and a convenient time — it takes less than a minute.</p>
+          <p className="lead mt-3">Choose your clinic, treatment, doctor and a convenient time.</p>
         </div>
-        <BookingWizard initialService={one(sp.service)} initialLocation={one(sp.location)} />
+        <BookingWizard
+          initialService={one(sp.service)}
+          initialLocation={one(sp.location)}
+          unfinished={sp.payment === "cancelled" || sp.payment === "expired" ? { state: String(sp.payment), order: one(sp.order), token: one(sp.t) } : undefined}
+        />
       </div>
     </section>
   );

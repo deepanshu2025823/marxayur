@@ -1,118 +1,44 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ActionForm, Modal, SubmitButton, type ActionState } from "@/components/admin/client";
 import { inputCls, Field } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
+import { SlotPicker, type DoctorOpt } from "./SlotPicker";
 
 type Action = (prev: ActionState, fd: FormData) => Promise<ActionState>;
 type Opt = { id: number; name: string };
-type Slot = { time: string; available: boolean; remaining: number; reason?: string };
-
-const t12 = (t: string) => {
-  const [h, m] = t.split(":").map(Number);
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
-};
-
-/** Live slot picker: writes hidden inputs `date` and `time`. */
-export function SlotPicker({
-  locationId,
-  serviceId,
-  excludeBookingId,
-  defaultDate,
-  today,
-}: {
-  locationId: number | null;
-  serviceId?: number | null;
-  excludeBookingId?: number;
-  defaultDate: string;
-  today: string;
-}) {
-  const [date, setDate] = useState(defaultDate);
-  const key = `${locationId}|${serviceId ?? ""}|${date}|${excludeBookingId ?? ""}`;
-  const [pick, setPick] = useState({ key: "", time: "" });
-  const time = pick.key === key ? pick.time : "";
-  const setTime = (t: string) => setPick({ key, time: t });
-  const [data, setData] = useState<{ key: string; slots: Slot[]; closed: string }>({ key: "", slots: [], closed: "" });
-  const loading = !!locationId && !!date && data.key !== key;
-  const slots = data.slots;
-  const closed = data.closed;
-  useEffect(() => {
-    if (!locationId || !date) return;
-    let alive = true;
-    const q = new URLSearchParams({ location: String(locationId), date });
-    if (serviceId) q.set("service", String(serviceId));
-    if (excludeBookingId) q.set("exclude", String(excludeBookingId));
-    fetch(`/api/booking/slots/?${q}`)
-      .then((r) => r.json())
-      .then((j) => alive && setData({ key, slots: j.slots ?? [], closed: j.open ? "" : j.closedReason || "Closed" }))
-      .catch(() => alive && setData({ key, slots: [], closed: "Couldn't load availability" }));
-    return () => {
-      alive = false;
-    };
-  }, [key, locationId, serviceId, date, excludeBookingId]);
-  return (
-    <div className="space-y-3">
-      <input type="hidden" name="time" value={time} />
-      <Field label="Date" name="date" required>
-        <input type="date" name="date" id="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} required />
-      </Field>
-      <div>
-        <p className="mb-1.5 text-sm font-medium">
-          Time slot <span className="text-red-600">*</span>
-        </p>
-        {!locationId ? (
-          <p className="text-sm text-muted">Choose a clinic first.</p>
-        ) : loading ? (
-          <p className="text-sm text-muted">Loading availability…</p>
-        ) : closed ? (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{closed}</p>
-        ) : (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {slots?.map((s) => (
-              <button
-                key={s.time}
-                type="button"
-                disabled={!s.available}
-                onClick={() => setTime(s.time)}
-                title={s.available ? `${s.remaining} place(s) left` : s.reason}
-                className={cn(
-                  "rounded-lg border px-2 py-2 text-xs font-semibold",
-                  !s.available ? "cursor-not-allowed border-transparent bg-gray-100 text-gray-400 line-through" : time === s.time ? "border-brand-600 bg-brand-600 text-white" : "border-line hover:bg-brand-50",
-                )}
-              >
-                {t12(s.time)}
-                {s.available && <span className="block text-[10px] font-normal opacity-75">{s.remaining} left</span>}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function NewBookingForm({
   action,
   locations,
   services,
   doctors,
   today,
-  canAssign,
   canConfirm,
+  canPrice,
+  maxSessions,
+  initial,
 }: {
   action: Action;
   locations: Opt[];
-  services: (Opt & { price: string; duration: number })[];
-  doctors: Opt[];
+  services: (Opt & { price: number | null; duration: number })[];
+  doctors: DoctorOpt[];
   today: string;
-  canAssign: boolean;
   canConfirm: boolean;
+  canPrice: boolean;
+  maxSessions: number;
+  initial: { date: string; time: string; locationId: number | null; practitionerId: number | null };
 }) {
-  const [loc, setLoc] = useState<number | null>(locations.length === 1 ? locations[0].id : null);
+  const [loc, setLoc] = useState<number | null>(initial.locationId ?? (locations.length === 1 ? locations[0].id : null));
   const [svc, setSvc] = useState<number | null>(null);
+  const [gender, setGender] = useState(doctors.find((d) => d.id === initial.practitionerId)?.gender ?? "");
+  const [sessions, setSessions] = useState(1);
+  const [price, setPrice] = useState("");
   const [idem] = useState(() => `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const service = services.find((x) => x.id === svc);
+  const editable = !!service && (canPrice || service.price == null);
+  const unit = Number(price) || 0;
   return (
     <ActionForm action={action} className="grid gap-6 lg:grid-cols-2">
       {(s) => (
@@ -125,10 +51,17 @@ export function NewBookingForm({
             <Field label="Full name" name="name" required error={s.fieldErrors?.name}>
               <input name="name" id="name" required className={inputCls} />
             </Field>
+            <Field label="Male or female" name="gender" required hint="Male customers are booked with male practitioners, female customers with female practitioners." error={s.fieldErrors?.gender}>
+              <select name="gender" id="gender" required value={gender} onChange={(e) => setGender(e.target.value)} className={inputCls}>
+                <option value="">Select…</option>
+                <option value="FEMALE">Female</option>
+                <option value="MALE">Male</option>
+              </select>
+            </Field>
             <Field label="Mobile (UK)" name="mobile" required hint="Existing customers are matched by mobile." error={s.fieldErrors?.mobile}>
               <input name="mobile" id="mobile" type="tel" required className={inputCls} placeholder="07123 456789" />
             </Field>
-            <Field label="Email" name="email" error={s.fieldErrors?.email}>
+            <Field label="Email" name="email" hint="Confirmations are sent here." error={s.fieldErrors?.email}>
               <input name="email" id="email" type="email" className={inputCls} />
             </Field>
             <Field label="Customer notes" name="notes">
@@ -152,30 +85,45 @@ export function NewBookingForm({
                 ))}
               </select>
             </Field>
-            <Field label="Treatment / service" name="serviceId" required>
-              <select name="serviceId" id="serviceId" required className={inputCls} value={svc ?? ""} onChange={(e) => setSvc(Number(e.target.value) || null)}>
-                <option value="">Select service…</option>
+            <Field label="Treatment" name="serviceId" required>
+              <select
+                name="serviceId"
+                id="serviceId"
+                required
+                className={inputCls}
+                value={svc ?? ""}
+                onChange={(e) => {
+                  const id = Number(e.target.value) || null;
+                  setSvc(id);
+                  setPrice(services.find((x) => x.id === id)?.price?.toFixed(2) ?? "");
+                }}
+              >
+                <option value="">Select treatment…</option>
                 {services.map((x) => (
                   <option key={x.id} value={x.id}>
-                    {x.name} · {x.duration} min · {x.price}
+                    {x.name} · {x.duration} min{x.price != null ? ` · £${x.price.toFixed(2)}` : " · no price set"}
                   </option>
                 ))}
               </select>
             </Field>
-            <SlotPicker locationId={loc} serviceId={svc} defaultDate={today} today={today} />
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Sessions" name="sessions" required>
+                <input type="number" min={1} max={maxSessions} name="sessions" id="sessions" value={sessions} onChange={(e) => setSessions(Math.max(1, Number(e.target.value) || 1))} className={inputCls} />
+              </Field>
+              <Field label="Price per session (£)" name="unitPrice" required>
+                <input type="number" step="0.01" min={0} name="unitPrice" id="unitPrice" required value={price} readOnly={!editable} onChange={(e) => setPrice(e.target.value)} className={cn(inputCls, !editable && "bg-gray-50")} />
+              </Field>
+              <Field label="Promo code" name="promoCode">
+                <input name="promoCode" id="promoCode" className={cn(inputCls, "uppercase")} />
+              </Field>
+            </div>
+            {service && unit > 0 && (
+              <p className="text-sm text-muted">
+                {sessions} × £{unit.toFixed(2)} = <strong className="text-ink">£{(sessions * unit).toFixed(2)}</strong> before any promo code. {sessions > 1 && "Book the first session now; the rest can be scheduled later."}
+              </p>
+            )}
+            <SlotPicker locationId={loc} serviceId={svc} gender={gender || null} doctors={doctors} defaultDoctor={initial.practitionerId} defaultDate={initial.date} defaultTime={initial.time} today={today} />
             <div className="grid gap-4 sm:grid-cols-2">
-              {canAssign && (
-                <Field label="Doctor" name="doctorId">
-                  <select name="doctorId" id="doctorId" className={inputCls}>
-                    <option value="">Unassigned</option>
-                    {doctors.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              )}
               <Field label="Initial status" name="status">
                 <select name="status" id="status" className={inputCls} defaultValue={canConfirm ? "CONFIRMED" : "PENDING"}>
                   <option value="PENDING">Pending</option>
@@ -224,6 +172,37 @@ export function ModalAction({ label, icon, title, variant = "secondary", childre
           {children}
         </ActionForm>
       </Modal>
+    </>
+  );
+}
+
+/** Clinic + practitioner + time for moving a booking. Availability follows the chosen clinic. */
+export function RescheduleFields({
+  locations,
+  doctors,
+  current,
+  date,
+  today,
+}: {
+  locations: Opt[];
+  doctors: DoctorOpt[];
+  current: { id: number; locationId: number; serviceId: number | null; practitionerId: number | null; gender: string | null };
+  date: string;
+  today: string;
+}) {
+  const [loc, setLoc] = useState(current.locationId);
+  return (
+    <>
+      <Field label="Clinic" name="locationId">
+        <select name="locationId" id="locationId" value={loc} onChange={(e) => setLoc(Number(e.target.value))} className={inputCls}>
+          {locations.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <SlotPicker locationId={loc} serviceId={current.serviceId} excludeBookingId={current.id} gender={current.gender} doctors={doctors} defaultDoctor={current.practitionerId} defaultDate={date} today={today} />
     </>
   );
 }

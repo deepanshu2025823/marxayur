@@ -4,7 +4,7 @@ import { invalidateAuthCache } from "@/lib/auth";
 
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { fd, guarded } from "@/lib/action";
+import { fd, guarded, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { can, hashPassword } from "@/lib/auth";
 import { assertCanManage, assignableRoles } from "@/lib/rbac-admin";
@@ -16,17 +16,19 @@ const base = z.object({
 });
 const pw = z.string().min(8, "Password must be at least 8 characters").max(200);
 
-export const saveUser = guarded(["users.create", "users.edit"], async (actor, f) => {
+export const saveUser = guarded(["users.create", "users.edit"], async (actor, f): Promise<ActionState> => {
   const id = fd.optInt(f, "id");
   if (!can(actor, id ? "users.edit" : "users.create")) return { ok: false, error: "Permission denied" };
   const d = base.parse({ name: fd.str(f, "name"), email: fd.str(f, "email"), phone: fd.str(f, "phone") });
   const roleId = fd.int(f, "roleId");
-  const locationId = fd.optInt(f, "locationId");
+  let locationId = fd.optInt(f, "locationId");
   const isActive = fd.bool(f, "isActive");
   const teamMemberId = fd.optInt(f, "teamMemberId");
   const allowed = await assignableRoles(actor);
   const newRole = await db.role.findUnique({ where: { id: roleId } });
   if (!newRole) return { ok: false, error: "Choose a role", fieldErrors: { roleId: "Required" } };
+  if (newRole.key === "RECEPTIONIST" && !locationId) return { ok: false, error: "Choose the receptionist's clinic: they only manage that branch.", fieldErrors: { locationId: "Required" } };
+  if (newRole.key === "ADMIN" || newRole.key === "SUPER_ADMIN") locationId = null; // they manage every branch
 
   if (!id) {
     if (!allowed.some((r) => r.id === roleId)) return { ok: false, error: "You cannot assign a role at or above your own level." };

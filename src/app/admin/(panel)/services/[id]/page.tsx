@@ -62,11 +62,8 @@ export default async function ServiceEdit({ params }: PageProps<"/admin/services
                   <Field label="Duration label" name="durationLabel" hint='e.g. "45–60 Min"'>
                     <Input name="durationLabel" defaultValue={s?.durationLabel ?? ""} />
                   </Field>
-                  <Field label="Price (£)" name="price" hint="Leave empty for price on consultation">
+                  <Field label="Price (£)" name="price" hint="Per session. Without a price the treatment is not offered in online booking.">
                     <Input type="number" step="0.01" min={0} name="price" defaultValue={s?.price != null ? Number(s.price).toFixed(2) : ""} />
-                  </Field>
-                  <Field label="Price label" name="priceLabel" hint='Shown when no price, e.g. "Customized"'>
-                    <Input name="priceLabel" defaultValue={s?.priceLabel ?? ""} />
                   </Field>
                 </div>
               </Card>

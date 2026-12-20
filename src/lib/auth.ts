@@ -166,7 +166,8 @@ export async function assertPermission(perm: string | string[]) {
 
 export async function clientIp() {
   const h = await headers();
-  return (h.get("x-forwarded-for")?.split(",")[0] || h.get("x-real-ip") || "").trim() || null;
+  // nginx sets X-Real-IP itself; the first X-Forwarded-For entry can be made up by the visitor.
+  return (h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0] || "").trim() || null;
 }
 
 // Simple in-memory login throttle (per instance)

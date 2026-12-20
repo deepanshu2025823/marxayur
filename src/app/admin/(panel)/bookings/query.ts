@@ -44,8 +44,8 @@ export function bookingWhere(user: SessionUser, sp: SP): Prisma.BookingWhereInpu
   if ((PAYMENT_STATUSES as readonly string[]).includes(f.pay)) and.push({ paymentStatus: f.pay as PaymentStatus });
   if (+f.service) and.push({ serviceId: +f.service });
   if (+f.location) and.push({ locationId: +f.location });
-  if (f.doctor === "none") and.push({ doctorId: null });
-  else if (+f.doctor) and.push({ doctorId: +f.doctor });
+  if (f.doctor === "none") and.push({ practitionerId: null });
+  else if (+f.doctor) and.push({ practitionerId: +f.doctor });
   if (+f.customer) and.push({ customerId: +f.customer });
   return { AND: and };
 }

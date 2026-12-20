@@ -4,7 +4,7 @@ import type { BookingStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { can, canAny, requireUser } from "@/lib/auth";
 import { hasFullBookingAccess, userBranch } from "@/lib/rbac-admin";
-import { addDays, BOOKING_STATUSES, dateStr, fmtLongDate, fmtTime12, londonNow, money, PAYMENT_STATUSES } from "@/lib/booking";
+import { addDays, dateStr, fmtLongDate, fmtTime12, londonNow, money, PAYMENT_STATUSES } from "@/lib/booking";
 import { Badge, BOOKING_STATUS_TONE, Card, EmptyState, humanize, inputCls, LinkBtn, PageHeader, Pagination, PAYMENT_STATUS_TONE, parsePage } from "@/components/admin/ui";
 import { ActionButton } from "@/components/admin/client";
 import { AutoFilterForm } from "@/components/admin/AutoFilterForm";
@@ -49,7 +49,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/b
   const [rows, total, byStatus, services, locations, doctors] = await Promise.all([
     db.booking.findMany({
       where,
-      include: { customer: true, location: { select: { shortName: true } }, doctor: { select: { name: true } } },
+      include: { customer: true, location: { select: { shortName: true } }, practitioner: { select: { name: true } } },
       orderBy: [{ date: sort }, { time: sort }],
       take,
       skip,
@@ -58,7 +58,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/b
     db.booking.groupBy({ by: ["status"], where: bookingWhere(user, { ...sp, status: "" }), _count: { _all: true } }),
     db.service.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.location.findMany({ where: userBranch(user) ? { id: userBranch(user)! } : {}, select: { id: true, name: true, shortName: true }, orderBy: { sortOrder: "asc" } }),
-    full ? db.user.findMany({ where: { role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
+    full ? db.teamMember.findMany({ where: userBranch(user) ? { locationId: userBranch(user)! } : {}, select: { id: true, name: true }, orderBy: { name: "asc" } }) : Promise.resolve([]),
   ]);
 
   const statusCount = (s: string) => (s ? (byStatus.find((g) => g.status === s)?._count._all ?? 0) : byStatus.reduce((a, g) => a + g._count._all, 0));
@@ -368,7 +368,7 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/b
                       </td>
                       <td className="px-3 py-3">
                         <span className="block max-w-60 truncate">{b.serviceName}</span>
-                        <span className="block text-xs text-muted">{b.doctor ? b.doctor.name : full ? <span className="inline-flex items-center gap-1"><Icon name="person_outline" className="text-sm" />Unassigned</span> : "—"}</span>
+                        <span className="block text-xs text-muted">{b.practitioner ? b.practitioner.name : full ? <span className="inline-flex items-center gap-1"><Icon name="person_outline" className="text-sm" />Unassigned</span> : "—"}</span>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">{b.location.shortName}</td>
                       {showPay && (

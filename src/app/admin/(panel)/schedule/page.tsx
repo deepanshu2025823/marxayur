@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { can, requireUser } from "@/lib/auth";
 import { dateStr, fmtLongDate, londonNow, toDbDate } from "@/lib/booking";
+import { getDoctorOptions } from "@/lib/doctors";
 import { Card, EmptyState, Field, Input, inputCls, PageHeader, Table, Td } from "@/components/admin/ui";
 import { ActionForm, DeleteButton, SubmitButton } from "@/components/admin/client";
 import { cn } from "@/lib/utils";
@@ -18,9 +19,10 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/s
   const locations = await db.location.findMany({ orderBy: { sortOrder: "asc" } });
   const locId = Number(sp.location) || locations[0]?.id;
   const manage = can(user, "schedule.manage");
-  const [hours, blocks] = await Promise.all([
+  const [hours, blocks, doctors] = await Promise.all([
     locId ? db.workingHours.findMany({ where: { locationId: locId } }) : [],
-    db.blockedSlot.findMany({ where: { date: { gte: toDbDate(londonNow().date) } }, include: { location: { select: { name: true } } }, orderBy: [{ date: "asc" }, { startTime: "asc" }], take: 300 }),
+    db.blockedSlot.findMany({ where: { date: { gte: toDbDate(londonNow().date) } }, include: { location: { select: { name: true } }, teamMember: { select: { name: true } } }, orderBy: [{ date: "asc" }, { startTime: "asc" }], take: 300 }),
+    getDoctorOptions(),
   ]);
   const h = (d: number) => hours.find((x) => x.weekday === d) ?? { isOpen: true, openTime: "10:00", closeTime: "20:00", slotMinutes: 60, capacity: 2 };
 
@@ -83,14 +85,23 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/s
             {manage && (
               <Card title="Block dates / times">
                 <ActionForm action={addBlock} resetOnSuccess className="space-y-3">
-                  <Field label="Clinic" name="locationId">
-                    <select name="locationId" id="locationId" className={inputCls} defaultValue={locId}>
+                  <Field label="Who" name="who" hint="Choose a doctor for holidays or a day off: the clinic stays open.">
+                    <select name="who" id="who" className={inputCls} defaultValue={`clinic:${locId}`}>
                       <option value="">All clinics</option>
-                      {locations.map((l) => (
-                        <option key={l.id} value={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
+                      <optgroup label="Clinic">
+                        {locations.map((l) => (
+                          <option key={l.id} value={`clinic:${l.id}`}>
+                            {l.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Doctor / therapist">
+                        {doctors.map((d) => (
+                          <option key={d.id} value={`doctor:${d.id}`}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
                   </Field>
                   <div className="grid grid-cols-2 gap-3">
@@ -118,12 +129,12 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/s
               {blocks.length === 0 ? (
                 <EmptyState icon="event_available" title="Nothing blocked" />
               ) : (
-                <Table head={["Date", "Time", "Clinic", "Reason", ""]} className="[&_table]:min-w-0">
+                <Table head={["Date", "Time", "Who", "Reason", ""]} className="[&_table]:min-w-0">
                   {blocks.map((b) => (
                     <tr key={b.id}>
                       <Td className="whitespace-nowrap">{fmtLongDate(dateStr(b.date))}</Td>
                       <Td className="whitespace-nowrap">{b.startTime ? `${b.startTime}–${b.endTime}` : "All day"}</Td>
-                      <Td>{b.location?.name ?? "All"}</Td>
+                      <Td>{b.teamMember?.name ?? b.location?.name ?? "All clinics"}</Td>
                       <Td className="text-xs text-muted">{b.reason ?? "—"}</Td>
                       <Td>{manage && <DeleteButton action={deleteBlock} id={b.id} confirm="Remove this blocked time?" />}</Td>
                     </tr>

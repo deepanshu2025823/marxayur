@@ -6,32 +6,42 @@ import { fmtLongDate, fmtTime12, dateStr } from "./booking";
 
 export const NOTIFY_EVENTS = [
   { key: "booking.received", label: "Booking received (customer)" },
-  { key: "booking.admin_new", label: "New booking alert (admin)" },
   { key: "booking.confirmed", label: "Booking confirmed" },
   { key: "booking.rescheduled", label: "Booking rescheduled" },
   { key: "booking.cancelled", label: "Booking cancelled" },
   { key: "booking.completed", label: "Booking completed / thank you" },
   { key: "booking.reminder", label: "Appointment reminder" },
+  { key: "booking.cancel_requested", label: "Cancellation requested (customer)" },
+  { key: "booking.cancel_rejected", label: "Cancellation request declined" },
+  { key: "package.cancelled", label: "Whole package cancelled" },
+  { key: "refund.issued", label: "Refund issued" },
+  { key: "account.code", label: "Customer sign-in code" },
+  { key: "booking.admin_new", label: "New booking alert (admin)" },
+  { key: "booking.admin_cancel", label: "Cancellation to approve (admin)" },
+  { key: "doctor.new", label: "New appointment (doctor)" },
+  { key: "doctor.rescheduled", label: "Appointment moved (doctor)" },
+  { key: "doctor.cancel_requested", label: "Cancellation requested (doctor)" },
+  { key: "doctor.cancelled", label: "Appointment cancelled (doctor)" },
 ] as const;
 export const CHANNELS = ["EMAIL", "SMS", "WHATSAPP"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "status", "price", "notes", "siteName", "statusUrl"];
+export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "doctor", "session", "status", "price", "total", "refundAmount", "refundMethod", "reason", "code", "notes", "siteName", "statusUrl", "accountUrl"];
 
 const D = (subject: string, body: string, sms: string) => ({ subject, body, sms });
-const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> = {
+export const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> = {
   "booking.received": D(
     "We've received your booking – {{reference}}",
-    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p>",
     "Marx Ayur: booking {{reference}} received for {{service}} on {{date}} {{time}} at {{location}}. We'll confirm shortly.",
   ),
   "booking.admin_new": D(
     "New booking {{reference}} – {{service}} ({{location}})",
-    "<p>A new booking has been placed.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Treatment:</strong> {{service}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Notes:</strong> {{notes}}</li></ul>",
+    "<p>A new booking has been placed.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Treatment:</strong> {{service}}</li><li><strong>Sessions:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Total:</strong> {{total}}</li><li><strong>Notes:</strong> {{notes}}</li></ul>",
     "New booking {{reference}}: {{name}}, {{service}}, {{date}} {{time}} ({{location}})",
   ),
   "booking.confirmed": D(
     "Your appointment is confirmed – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Treatment:</strong> {{service}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Please arrive 10 minutes early. To change your booking call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} (session {{session}})</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p>",
     "Marx Ayur: your {{service}} on {{date}} at {{time}} ({{location}}) is confirmed. Ref {{reference}}.",
   ),
   "booking.rescheduled": D(
@@ -54,6 +64,56 @@ const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> =
     "<p>Dear {{name}},</p><p>This is a reminder of your appointment for <strong>{{service}}</strong> on <strong>{{date}} at {{time}}</strong> at {{location}}, {{locationAddress}}.</p><p>Need to change it? Call {{locationPhone}} at least 24 hours in advance.</p>",
     "Reminder: {{service}} at Marx Ayur {{location}} on {{date}} {{time}}. Ref {{reference}}.",
   ),
+  "booking.cancel_requested": D(
+    "We've received your cancellation request – {{reference}}",
+    "<p>Dear {{name}},</p><p>We've received the request to cancel your {{service}} session on <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>Our team will review it and email you. Your appointment stays booked until then.</p>",
+    "Marx Ayur: we've received the request to cancel booking {{reference}} on {{date}} {{time}}. We'll confirm shortly.",
+  ),
+  "booking.cancel_rejected": D(
+    "Your appointment is still booked – {{reference}}",
+    "<p>Dear {{name}},</p><p>We couldn't approve the cancellation of your {{service}} session on <strong>{{date}} at {{time}}</strong>, so your appointment is still booked.</p><p>{{reason}}</p><p>Questions? Call {{locationPhone}}.</p>",
+    "Marx Ayur: the cancellation of booking {{reference}} was not approved. Your appointment on {{date}} {{time}} is still booked. Questions? Call {{locationPhone}}.",
+  ),
+  "booking.admin_cancel": D(
+    "Cancellation to approve: {{reference}} – {{name}}",
+    "<p>A cancellation request is waiting for approval.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Session:</strong> {{service}}, {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reason:</strong> {{reason}}</li></ul><p>Open Cancellations in the admin panel to approve or decline it.</p>",
+    "Cancellation to approve: {{reference}}, {{name}}, {{date}} {{time}} ({{location}})",
+  ),
+  "package.cancelled": D(
+    "Your booking has been cancelled – {{reference}}",
+    "<p>Dear {{name}},</p><p>Your {{service}} booking at {{location}} has been cancelled, including every session that was still to come.</p><p>Questions? Call {{locationPhone}}.</p>",
+    "Marx Ayur: your {{service}} booking {{reference}} and its remaining sessions have been cancelled.",
+  ),
+  "refund.issued": D(
+    "Your refund of {{refundAmount}} – {{reference}}",
+    "<p>Dear {{name}},</p><p>We've issued a refund of <strong>{{refundAmount}}</strong> for your {{service}} booking.</p><p>{{refundMethod}}</p>",
+    "Marx Ayur: a refund of {{refundAmount}} has been issued for booking {{reference}}. {{refundMethod}}",
+  ),
+  "account.code": D(
+    "Your Marx Ayur sign-in code: {{code}}",
+    "<p>Your sign-in code is:</p><p style=\"font-size:28px;font-weight:bold;letter-spacing:6px\">{{code}}</p><p>It works for 10 minutes. If you didn't ask for it, you can ignore this email.</p>",
+    "Your Marx Ayur sign-in code is {{code}}.",
+  ),
+  "doctor.new": D(
+    "New appointment: {{date}} at {{time}} – {{service}}",
+    "<p>Dear {{doctor}},</p><p>You have a new appointment.</p><ul><li><strong>Client:</strong> {{name}}</li><li><strong>Treatment:</strong> {{service}} (session {{session}})</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reference:</strong> {{reference}}</li></ul><p>It is already in your Doctor Panel calendar.</p>",
+    "New appointment: {{name}}, {{service}}, {{date}} {{time}} at {{location}}.",
+  ),
+  "doctor.rescheduled": D(
+    "Appointment moved: now {{date}} at {{time}}",
+    "<p>Dear {{doctor}},</p><p>Your appointment with {{name}} ({{service}}, {{reference}}) has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p>",
+    "Appointment moved: {{name}}, {{service}}, now {{date}} {{time}} at {{location}}.",
+  ),
+  "doctor.cancel_requested": D(
+    "Cancellation requested: {{date}} at {{time}}",
+    "<p>Dear {{doctor}},</p><p>{{name}} has asked to cancel the {{service}} session on <strong>{{date}} at {{time}}</strong> ({{reference}}). It stays in your calendar until the request is approved.</p>",
+    "Cancellation requested: {{name}}, {{service}}, {{date}} {{time}}. Waiting for approval.",
+  ),
+  "doctor.cancelled": D(
+    "Appointment cancelled: {{date}} at {{time}}",
+    "<p>Dear {{doctor}},</p><p>The {{service}} session with {{name}} on <strong>{{date}} at {{time}}</strong> ({{reference}}) is no longer in your calendar.</p>",
+    "Appointment cancelled: {{name}}, {{service}}, {{date}} {{time}}.",
+  ),
 };
 
 /** Creates any missing default templates (never overwrites edits). */
@@ -64,7 +124,7 @@ export async function ensureDefaultTemplates() {
   for (const [event, t] of Object.entries(DEFAULTS)) {
     for (const channel of CHANNELS) {
       if (have.has(`${event}|${channel}`)) continue;
-      data.push({ event, channel, subject: channel === "EMAIL" ? t.subject : null, body: channel === "EMAIL" ? t.body : t.sms, isActive: channel === "EMAIL" });
+      data.push({ event, channel, subject: channel === "EMAIL" ? t.subject : null, body: channel === "EMAIL" ? t.body : t.sms, isActive: channel === "EMAIL" || (channel === "WHATSAPP" && !/^(doctor\.|account\.|booking\.admin)/.test(event)) });
     }
   }
   if (data.length) await db.notificationTemplate.createMany({ data, skipDuplicates: true });
@@ -81,7 +141,7 @@ export interface Provider {
 const emailProvider: Provider = {
   channel: "EMAIL",
   isConfigured: (s) => s.emailEnabled && !!process.env.SMTP_HOST && !!process.env.SMTP_USER,
-  send: (to, subject, body) => sendMail({ to, subject: subject || "Marx Ayur", html: emailLayout(subject || "Marx Ayur", body) }),
+  send: (to, subject, body) => sendMail({ to, subject: subject || "Marx Ayur", html: emailLayout(esc(subject || "Marx Ayur"), body) }),
 };
 
 /** Generic webhook provider – set smsProvider/whatsappProvider = "webhook" and SMS_WEBHOOK_URL / WHATSAPP_WEBHOOK_URL. */
@@ -163,9 +223,9 @@ async function deliver(opts: { bookingId?: number | null; event: string; channel
   const tpl = await db.notificationTemplate.findUnique({ where: { event_channel: { event, channel } } });
   if (!tpl || !tpl.isActive) return; // disabled template: nothing to log
   const provider = pickProvider(channel, settings);
-  if (!provider) return log("SKIPPED", `${channel} provider not configured`);
+  if (!provider) return channel === "WHATSAPP" && !settings.whatsappEnabled ? undefined : log("SKIPPED", `${channel} provider not configured`);
   try {
-    const body = renderTemplate(tpl.body, opts.vars);
+    const body = renderTemplate(tpl.body, channel === "EMAIL" ? Object.fromEntries(Object.entries(opts.vars).map(([k, v]) => [k, esc(v)])) : opts.vars);
     const subject = tpl.subject ? renderTemplate(tpl.subject, opts.vars) : null;
     const params = [...tpl.body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => String(opts.vars[m[1]] ?? ""));
     await provider.send(to, subject, body, params);
@@ -176,12 +236,15 @@ async function deliver(opts: { bookingId?: number | null; event: string; channel
 }
 
 export async function bookingVars(bookingId: number) {
-  const b = await db.booking.findUnique({ where: { id: bookingId }, include: { customer: true, location: true } });
+  const b = await db.booking.findUnique({ where: { id: bookingId }, include: { customer: true, location: true, order: true, practitioner: { include: { user: { select: { email: true } } } } } });
   if (!b) return null;
   const general = await getSetting("general");
   const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+  const gbp = (v: unknown) => (v != null ? `£${Number(v).toFixed(2)}` : "");
   return {
     b,
+    email: b.order?.contactEmail || b.customer.email,
+    doctorEmail: b.practitioner?.notifyEmail || b.practitioner?.user?.email || null,
     vars: {
       name: b.customer.name,
       customerName: b.customer.name,
@@ -193,36 +256,112 @@ export async function bookingVars(bookingId: number) {
       location: b.location.name,
       locationAddress: b.location.address,
       locationPhone: b.location.landline || b.location.mobile || "",
+      doctor: b.practitioner?.name ?? "To be confirmed",
+      session: b.order ? `${b.sessionNo} of ${b.order.sessionsPaid + b.order.sessionsFree}` : "1 of 1",
       status: b.status.replace(/_/g, " ").toLowerCase(),
-      price: b.price != null ? `£${Number(b.price).toFixed(2)}` : "On consultation",
+      price: gbp(b.price),
+      total: gbp(b.order?.total ?? b.price),
+      refundAmount: "",
+      refundMethod: "",
+      reason: "",
+      code: "",
       notes: b.customerNotes || "—",
       siteName: general.siteName,
-      statusUrl: `${base}/booking-status/?ref=${b.reference}`,
+      statusUrl: `${base}/account/?ref=${b.reference}`,
+      accountUrl: `${base}/account/?ref=${b.reference}`,
     } as Record<string, string>,
   };
 }
 
+/** Which staff alerts go out with each customer message. */
+const ALSO: Record<string, { doctor?: string; admin?: string }> = {
+  "booking.received": { doctor: "doctor.new", admin: "booking.admin_new" },
+  "booking.rescheduled": { doctor: "doctor.rescheduled" },
+  "booking.cancelled": { doctor: "doctor.cancelled" },
+  "booking.cancel_requested": { doctor: "doctor.cancel_requested", admin: "booking.admin_cancel" },
+};
+
+type NotifyOpts = {
+  /** Extra template values, e.g. refundAmount. */
+  vars?: Record<string, string>;
+  /** Overrides the staff alerts that normally go with the event (null = none). */
+  also?: { doctor?: string; admin?: string } | null;
+  /** false = staff alerts only. */
+  customer?: boolean;
+};
+
+/** Escapes values that end up inside an HTML email. */
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 /** Fire notifications for a booking event across all channels. Never throws. */
-export async function notifyBooking(bookingId: number, event: string) {
+export async function notifyBooking(bookingId: number, event: string, opts: NotifyOpts = {}) {
   try {
     await ensureDefaultTemplates();
     const data = await bookingVars(bookingId);
     if (!data) return;
     const settings = await getSetting("notifications");
-    const { b, vars } = data;
-    const jobs = [
-      deliver({ bookingId, event, channel: "EMAIL", to: b.customer.email, vars }, settings),
-      deliver({ bookingId, event, channel: "SMS", to: intlMobile(b.customer.mobile), vars }, settings),
-      deliver({ bookingId, event, channel: "WHATSAPP", to: intlMobile(b.customer.mobile), vars }, settings),
-    ];
-    if (event === "booking.received") {
+    const { b } = data;
+    const vars = { ...data.vars, ...opts.vars };
+    const mobile = intlMobile(b.customer.mobile);
+    const jobs: Promise<unknown>[] = [];
+    if (opts.customer !== false) {
+      jobs.push(
+        deliver({ bookingId, event, channel: "EMAIL", to: data.email, vars }, settings),
+        deliver({ bookingId, event, channel: "SMS", to: mobile, vars }, settings),
+        deliver({ bookingId, event, channel: "WHATSAPP", to: mobile, vars }, settings),
+      );
+    }
+    const also = opts.also === undefined ? ALSO[event] : opts.also;
+    if (also?.doctor && data.doctorEmail) jobs.push(deliver({ bookingId, event: also.doctor, channel: "EMAIL", to: data.doctorEmail, vars }, settings));
+    if (also?.admin) {
       const admins = [...settings.adminEmails, ...(b.location.email ? [b.location.email] : [])].filter(Boolean);
-      for (const to of [...new Set(admins)]) jobs.push(deliver({ bookingId, event: "booking.admin_new", channel: "EMAIL", to, vars }, settings));
+      for (const to of [...new Set(admins)]) jobs.push(deliver({ bookingId, event: also.admin, channel: "EMAIL", to, vars }, settings));
     }
     await Promise.allSettled(jobs);
   } catch (e) {
     console.error("notifyBooking failed", e);
   }
+}
+
+/** Tells one practitioner about a booking that moved to or away from them. */
+export async function notifyDoctor(practitionerId: number | null | undefined, bookingId: number, event: "doctor.new" | "doctor.cancelled", vars?: Record<string, string>) {
+  if (!practitionerId) return;
+  try {
+    const [p, data, settings] = await Promise.all([
+      db.teamMember.findUnique({ where: { id: practitionerId }, include: { user: { select: { email: true } } } }),
+      bookingVars(bookingId),
+      getSetting("notifications"),
+    ]);
+    const to = p?.notifyEmail || p?.user?.email;
+    if (p && to && data) await deliver({ bookingId, event, channel: "EMAIL", to, vars: { ...data.vars, doctor: p.name, ...vars } }, settings);
+  } catch (e) {
+    console.error("notifyDoctor failed", e);
+  }
+}
+
+/** Messages after an online payment: the booking is confirmed straight away. */
+export const notifyPaid = (bookingId: number) => notifyBooking(bookingId, "booking.confirmed", { also: ALSO["booking.received"] });
+
+export async function notifyRefund(bookingId: number, amount: number, online: boolean) {
+  if (!(amount > 0)) return;
+  await notifyBooking(bookingId, "refund.issued", {
+    also: null,
+    vars: {
+      refundAmount: `£${amount.toFixed(2)}`,
+      refundMethod: online ? "It goes back to the card you paid with, usually within 5 to 10 working days." : "Please contact your clinic to collect it.",
+    },
+  });
+}
+
+export const emailReady = () => !!process.env.SMTP_HOST && !!process.env.SMTP_USER;
+
+/** One-time code for the customer account. Throws if it can't be sent. The code itself is never logged. */
+export async function sendAccountCode(to: string, code: string) {
+  await ensureDefaultTemplates();
+  const tpl = await db.notificationTemplate.findUnique({ where: { event_channel: { event: "account.code", channel: "EMAIL" } } });
+  const t = tpl ?? { subject: DEFAULTS["account.code"].subject, body: DEFAULTS["account.code"].body };
+  const subject = renderTemplate(t.subject || DEFAULTS["account.code"].subject, { code });
+  await sendMail({ to, subject, html: emailLayout("Your sign-in code", renderTemplate(t.body, { code })) });
 }
 
 export const STATUS_EVENT: Record<string, string | undefined> = {

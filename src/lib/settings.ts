@@ -62,6 +62,8 @@ export type BookingSettings = {
   advanceDays: number;
   minNoticeHours: number;
   requireEmail: boolean;
+  maxSessions: number; // most sessions a customer can buy at once
+  changeCutoffHours: number; // customers and receptionists can reschedule / cancel up to this many hours before
   timezone: string;
   intro: string;
   successMessage: string;
@@ -149,12 +151,14 @@ export const DEFAULTS = {
     instantConfirm: false,
     advanceDays: 60,
     minNoticeHours: 2,
-    requireEmail: false,
+    requireEmail: true,
+    maxSessions: 10,
+    changeCutoffHours: 24,
     timezone: "Europe/London",
-    intro: "Choose your clinic, treatment and a convenient time. We'll confirm your appointment shortly.",
-    successMessage: "Thank you! Your booking request has been received. We'll confirm shortly by phone or email.",
+    intro: "Choose your clinic, treatment, practitioner and a convenient time.",
+    successMessage: "Thank you for booking with Marx Ayur. Your appointment details are below.",
     cancellationPolicy:
-      "Please cancel or reschedule at least 24 hours in advance. Late cancellations and no-shows will be charged the full appointment fee.",
+      "Cancellation is available only up to 24 hours before your appointment time. Any cancellation within 24 hours is not eligible for a refund.",
   } as BookingSettings,
   notifications: {
     emailEnabled: true,

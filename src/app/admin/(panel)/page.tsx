@@ -101,7 +101,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
     canBookings
       ? db.booking.findMany({
           where: { AND: [scope, { date: toDbDate(today) }, { status: { notIn: ["CANCELLED"] } }] },
-          include: { customer: { select: { name: true, mobile: true } }, location: { select: { shortName: true } }, doctor: { select: { name: true } } },
+          include: { customer: { select: { name: true, mobile: true } }, location: { select: { shortName: true } }, practitioner: { select: { name: true } } },
           orderBy: { time: "asc" },
           take: 40,
         })
@@ -283,7 +283,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
                             </span>
                             <span className="block truncate text-xs text-muted">
                               {b.serviceName} · {b.location.shortName}
-                              {b.doctor ? ` · ${b.doctor.name}` : ""}
+                              {b.practitioner ? ` · ${b.practitioner.name}` : ""}
                             </span>
                           </span>
                           <Badge tone={BOOKING_STATUS_TONE[b.status]} className="hidden sm:inline-flex">

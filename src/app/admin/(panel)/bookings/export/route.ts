@@ -11,7 +11,7 @@ export async function GET(req: Request) {
     const sp = Object.fromEntries(new URL(req.url).searchParams);
     const rows = await db.booking.findMany({
       where: bookingWhere(user, sp),
-      include: { customer: true, location: true, doctor: { select: { name: true } } },
+      include: { customer: true, location: true, order: { select: { contactEmail: true } }, practitioner: { select: { name: true } } },
       orderBy: [{ date: "desc" }, { time: "desc" }],
       take: 20000,
     });
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     return csvResponse(`bookings-${new Date().toISOString().slice(0, 10)}.csv`, [
       head,
       ...rows.map((b) => {
-        const r: (string | number | null)[] = [b.reference, dateStr(b.date), b.time, b.status, b.customer.name, b.customer.mobile, b.customer.email, b.serviceName, b.durationMin, b.location.name, b.doctor?.name ?? "", b.source, b.createdAt.toISOString()];
+        const r: (string | number | null)[] = [b.reference, dateStr(b.date), b.time, b.status, b.customer.name, b.customer.mobile, b.order?.contactEmail || b.customer.email, b.serviceName, b.durationMin, b.location.name, b.practitioner?.name ?? "", b.source, b.createdAt.toISOString()];
         if (showPay) r.push(b.price != null ? Number(b.price).toFixed(2) : "", b.paymentStatus);
         if (showNotes) r.push(b.customerNotes);
         return r;

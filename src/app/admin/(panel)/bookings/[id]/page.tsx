@@ -4,18 +4,25 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { can, requireUser } from "@/lib/auth";
 import { bookingScope, userBranch } from "@/lib/rbac-admin";
-import { dateStr, fmtLongDate, fmtTime12, londonNow, money, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/booking";
+import { dateStr, fmtLongDate, fmtTime12, hoursUntil, londonNow, money, PAYMENT_METHODS, PAYMENT_STATUSES, SCHEDULED } from "@/lib/booking";
+import { orderMoney, sessionsLeft, sessionsTotal, sessionValue } from "@/lib/orders";
+import { getDoctorOptions } from "@/lib/doctors";
+import { getSetting } from "@/lib/settings";
+import { CancelChoice, DecideCancel } from "@/components/booking/CancelForms";
 import { NOTIFY_EVENTS } from "@/lib/notify";
 import { Badge, BOOKING_STATUS_TONE, Card, Field, humanize, inputCls, PageHeader, PAYMENT_STATUS_TONE } from "@/components/admin/ui";
 import { ActionForm, DeleteButton, SubmitButton } from "@/components/admin/client";
-import { ModalAction, SlotPicker } from "@/components/booking/admin";
+import { ModalAction, RescheduleFields } from "@/components/booking/admin";
 import { Icon } from "@/components/ui/Icon";
 import {
   assignDoctor,
+  cancelSession,
   changeStatus,
+  decideCancel,
   deleteBooking,
   deletePayment,
   recordPayment,
+  requestCancel,
   rescheduleBooking,
   resendNotification,
   setPaymentStatus,
@@ -46,7 +53,9 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
       customer: true,
       location: true,
       service: true,
-      doctor: { select: { id: true, name: true } },
+      practitioner: { select: { id: true, name: true } },
+      order: { include: { bookings: { orderBy: { sessionNo: "asc" }, select: { id: true, sessionNo: true, sessionCredited: true, date: true, time: true, status: true } } } },
+      cancelRequests: { orderBy: { createdAt: "desc" } },
       createdBy: { select: { name: true } },
       history: { orderBy: { createdAt: "desc" } },
       payments: { orderBy: { paidAt: "desc" } },
@@ -58,14 +67,24 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
   const showPay = can(user, "bookings.view_payment") || can(user, "payments.view");
   const showNotes = can(user, "bookings.view_notes") || can(user, "bookings.view");
   const full = can(user, "bookings.view");
-  const closed = b.status === "CANCELLED" || b.status === "COMPLETED";
+  const open = SCHEDULED.includes(b.status) && b.order?.status !== "PENDING_PAYMENT";
+  const anytime = can(user, "bookings.reschedule_anytime");
+  const cfg = await getSetting("booking");
+  const inTime = hoursUntil(dateStr(b.date), b.time) >= cfg.changeCutoffHours;
+  const pendingCancel = b.cancelRequests.find((r) => r.status === "PENDING" || r.status === "PROCESSING");
+  const total = b.order ? sessionsTotal(b.order) : 1;
+  const single = total === 1;
   const date = dateStr(b.date);
   const [doctors, locations, services] = await Promise.all([
-    can(user, "bookings.assign_doctor") ? db.user.findMany({ where: { isActive: true, role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
+    can(user, "bookings.reschedule") || can(user, "bookings.assign_doctor") ? getDoctorOptions(user) : [],
     can(user, "bookings.reschedule") ? db.location.findMany({ where: { isActive: true, ...(userBranch(user) ? { id: userBranch(user)! } : {}) }, select: { id: true, name: true } }) : [],
     can(user, "bookings.edit") ? db.service.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
   ]);
-  const paid = b.payments.filter((p) => p.status === "PAID").reduce((a, p) => a + Number(p.amount), 0);
+  const m = b.orderId ? await orderMoney(db, b.orderId) : { rows: b.payments, paid: 0, refunded: 0, refundable: 0, onlineRefundable: 0 };
+  const due = b.order ? b.order.total : b.price;
+  const balance = due != null && b.order?.status !== "CANCELLED" ? Math.max(0, Number(due) - m.paid) : 0;
+  const maxRefund = inTime && b.order ? Math.min(m.refundable, sessionValue(b.order) ?? 0) : 0;
+  const email = b.order?.contactEmail || b.customer.email;
   const notifyBox = (def = true) => (
     <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" name="notify" defaultChecked={def} className="size-4 accent-[var(--color-brand-600)]" /> Notify customer
@@ -95,7 +114,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
 
       {/* Action bar */}
       <div className="mb-6 flex flex-wrap gap-2">
-        {can(user, "bookings.confirm") && b.status !== "CONFIRMED" && !closed && (
+        {can(user, "bookings.confirm") && b.status !== "CONFIRMED" && open && (
           <ModalAction label="Confirm" icon="check_circle" title="Confirm booking" variant="primary" action={changeStatus} hidden={{ id: b.id, status: "CONFIRMED" }}>
             <p className="text-sm text-muted">Capacity is re-checked before confirming.</p>
             {noteBox}
@@ -103,36 +122,26 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
             <SubmitButton icon="check_circle">Confirm booking</SubmitButton>
           </ModalAction>
         )}
-        {can(user, "bookings.reschedule") && !closed && (
+        {can(user, "bookings.reschedule") && open && (anytime || inTime) && (
           <ModalAction label="Reschedule" icon="update" title="Reschedule booking" action={rescheduleBooking} hidden={{ id: b.id }} wide>
-            <Field label="Clinic" name="locationId">
-              <select name="locationId" id="locationId" defaultValue={b.locationId} className={inputCls}>
-                {locations.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <p className="text-xs text-muted">Availability below is for the current clinic ({b.location.name}); a different clinic is re-validated on save.</p>
-            <SlotPicker locationId={b.locationId} serviceId={b.serviceId} excludeBookingId={b.id} defaultDate={date >= londonNow().date ? date : londonNow().date} today={londonNow().date} />
+            <RescheduleFields locations={locations} doctors={doctors} current={{ id: b.id, locationId: b.locationId, serviceId: b.serviceId, practitionerId: b.practitionerId, gender: b.order?.patientGender ?? null }} date={date >= londonNow().date ? date : londonNow().date} today={londonNow().date} />
             {noteBox}
             {notifyBox()}
             <SubmitButton icon="update">Save new time</SubmitButton>
           </ModalAction>
         )}
-        {can(user, "bookings.complete") && !closed && (
+        {can(user, "bookings.complete") && open && (
           <ModalAction label="Complete" icon="task_alt" title="Mark as completed" variant="soft" action={changeStatus} hidden={{ id: b.id, status: "COMPLETED" }}>
             {noteBox}
             {notifyBox(false)}
             <SubmitButton icon="task_alt">Mark completed</SubmitButton>
           </ModalAction>
         )}
-        {can(user, "bookings.update_status") && (
+        {can(user, "bookings.update_status") && b.status !== "CANCELLED" && b.order?.status !== "PENDING_PAYMENT" && (
           <ModalAction label="Update status" icon="sync_alt" title="Update status" action={changeStatus} hidden={{ id: b.id }}>
             <Field label="New status" name="status">
               <select name="status" id="status" defaultValue={b.status} className={inputCls}>
-                {(["PENDING", "CONFIRMED", "COMPLETED", "NO_SHOW", "CANCELLED"] as const).map((s) => (
+                {(["PENDING", "CONFIRMED", "COMPLETED", "NO_SHOW"] as const).map((s) => (
                     <option key={s} value={s}>
                       {humanize(s)}
                     </option>
@@ -144,16 +153,18 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
             <SubmitButton icon="sync_alt">Update</SubmitButton>
           </ModalAction>
         )}
-        {can(user, "bookings.assign_doctor") && (
-          <ModalAction label={b.doctor ? "Change doctor" : "Assign doctor"} icon="medical_services" title="Assign doctor" action={assignDoctor} hidden={{ id: b.id }}>
-            <Field label="Doctor" name="doctorId">
-              <select name="doctorId" id="doctorId" defaultValue={b.doctorId ?? ""} className={inputCls}>
+        {can(user, "bookings.assign_doctor") && open && (
+          <ModalAction label={b.practitioner ? "Change doctor" : "Assign doctor"} icon="medical_services" title="Doctor / therapist" action={assignDoctor} hidden={{ id: b.id }}>
+            <Field label="Doctor / therapist" name="practitionerId" hint={b.order?.patientGender ? `Only ${b.order.patientGender.toLowerCase()} practitioners are listed for this customer.` : undefined}>
+              <select name="practitionerId" id="practitionerId" defaultValue={b.practitionerId ?? ""} className={inputCls}>
                 <option value="">Unassigned</option>
-                {doctors.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
+                {doctors
+                  .filter((d) => d.locationId === b.locationId && (!b.order?.patientGender || d.gender === b.order.patientGender))
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
               </select>
             </Field>
             <SubmitButton icon="medical_services">Save</SubmitButton>
@@ -163,7 +174,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
           <ModalAction label="Record payment" icon="payments" title="Record payment" action={recordPayment} hidden={{ bookingId: b.id }}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Amount (£)" name="amount" required>
-                <input type="number" step="0.01" min="0" name="amount" id="amount" required defaultValue={b.price != null ? Math.max(0, Number(b.price) - paid).toFixed(2) : ""} className={inputCls} />
+                <input type="number" step="0.01" min="0" name="amount" id="amount" required defaultValue={balance ? balance.toFixed(2) : ""} className={inputCls} />
               </Field>
               <Field label="Method" name="method">
                 <select name="method" id="method" className={inputCls}>
@@ -174,7 +185,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
               </Field>
               <Field label="Status" name="status">
                 <select name="status" id="status" className={inputCls} defaultValue="PAID">
-                  {PAYMENT_STATUSES.filter((s) => s !== "UNPAID" && s !== "PARTIALLY_PAID").map((s) => (
+                  {PAYMENT_STATUSES.filter((s) => s !== "UNPAID" && s !== "PARTIALLY_PAID" && (s !== "REFUNDED" || can(user, "bookings.cancel"))).map((s) => (
                     <option key={s} value={s}>
                       {humanize(s)}
                     </option>
@@ -194,13 +205,22 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
             <SubmitButton icon="payments">Record payment</SubmitButton>
           </ModalAction>
         )}
-        {can(user, "bookings.cancel") && !closed && (
-          <ModalAction label="Cancel" icon="cancel" title="Cancel booking" variant="danger" action={changeStatus} hidden={{ id: b.id, status: "CANCELLED" }}>
-            <p className="text-sm text-muted">The slot will be released for other customers.</p>
-            {noteBox}
-            {notifyBox()}
-            <SubmitButton icon="cancel" variant="danger">
-              Cancel booking
+        {can(user, "bookings.cancel") && open && !pendingCancel && (
+          <ModalAction label="Cancel session" icon="cancel" title="Cancel this session" variant="danger" action={cancelSession} hidden={{ id: b.id }}>
+            <CancelChoice inTime={inTime} single={single} maxRefund={maxRefund} cutoff={cfg.changeCutoffHours} />
+            <SubmitButton icon="cancel" variant="danger" pendingText="Cancelling…">
+              Cancel session
+            </SubmitButton>
+          </ModalAction>
+        )}
+        {!can(user, "bookings.cancel") && can(user, "bookings.request_cancel") && open && inTime && !pendingCancel && (
+          <ModalAction label="Request cancellation" icon="event_busy" title="Request cancellation" variant="danger" action={requestCancel} hidden={{ id: b.id }}>
+            <p className="text-sm text-muted">An Admin approves the request. The customer and the doctor are told about it now, and the appointment stays booked until then.</p>
+            <Field label="Reason" name="reason" required>
+              <textarea name="reason" id="reason" rows={3} required className={inputCls} />
+            </Field>
+            <SubmitButton icon="send" variant="danger" pendingText="Sending…">
+              Send request
             </SubmitButton>
           </ModalAction>
         )}
@@ -210,6 +230,33 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
           </div>
         )}
       </div>
+
+      {b.order?.status === "PENDING_PAYMENT" && (
+        <p className="mb-6 flex items-center gap-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
+          <Icon name="hourglass_top" /> The customer is paying online. The booking confirms itself when the payment arrives, or is released after about 30 minutes.
+        </p>
+      )}
+      {open && !inTime && !anytime && (
+        <p className="mb-6 flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <Icon name="schedule" /> This session is less than {cfg.changeCutoffHours} hours away, so only an Admin can move or cancel it.
+        </p>
+      )}
+      {pendingCancel && (
+        <section className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <h2 className="flex items-center gap-2 font-semibold text-amber-900">
+            <Icon name="event_busy" /> Cancellation waiting for approval
+          </h2>
+          <p className="mt-1 text-sm text-amber-900">
+            Requested by {pendingCancel.requestedByName} on {pendingCancel.createdAt.toLocaleString("en-GB", { timeZone: "Europe/London" })}
+            {pendingCancel.reason ? `: “${pendingCancel.reason}”` : ""}
+          </p>
+          {can(user, "bookings.cancel") && (
+            <div className="mt-3">
+              <DecideCancel action={decideCancel} requestId={pendingCancel.id} inTime={pendingCancel.inTime} single={single} maxRefund={b.order && pendingCancel.inTime ? Math.min(m.refundable, sessionValue(b.order) ?? 0) : 0} cutoff={cfg.changeCutoffHours} />
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
@@ -226,8 +273,19 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                   {b.location.name}
                   <span className="block text-xs text-muted">{b.location.address}</span>
                 </Row>
-                <Row icon="medical_services" label="Doctor">
-                  {b.doctor?.name ?? <span className="text-muted">Unassigned</span>}
+                {b.order && (
+                  <Row icon="inventory_2" label="Session">
+                    {b.sessionNo} of {total}
+                    {!single && (
+                      <Link href={`/admin/packages/${b.order.id}/`} className="ml-2 text-brand-700 hover:underline">
+                        Open package {b.order.reference}
+                      </Link>
+                    )}
+                    {!single && sessionsLeft(b.order) > 0 && <span className="block text-xs text-muted">{sessionsLeft(b.order)} still to schedule</span>}
+                  </Row>
+                )}
+                <Row icon="medical_services" label="Doctor / therapist">
+                  {b.practitioner?.name ?? <span className="text-muted">Unassigned</span>}
                 </Row>
               </dl>
             </Card>
@@ -238,7 +296,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                   <a href={`tel:${b.customer.mobile}`} className="text-brand-700 hover:underline">{b.customer.mobile}</a>
                 </Row>
                 <Row icon="mail" label="Email">
-                  {b.customer.email ? <a href={`mailto:${b.customer.email}`} className="text-brand-700 hover:underline">{b.customer.email}</a> : "—"}
+                  {email ? <a href={`mailto:${email}`} className="break-all text-brand-700 hover:underline">{email}</a> : "—"}
                 </Row>
               </dl>
             </Card>
@@ -266,7 +324,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                         ))}
                       </select>
                     </Field>
-                    {showPay && (
+                    {can(user, "payments.edit") && single && b.paymentStatus === "UNPAID" && (
                       <Field label="Booked price (£)" name="price" hint="Price is retained from booking time unless changed here.">
                         <input type="number" step="0.01" name="price" id="price" defaultValue={b.price != null ? Number(b.price).toFixed(2) : ""} className={inputCls} />
                       </Field>
@@ -312,23 +370,25 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
             >
               <div className="mb-4 grid grid-cols-3 gap-3 text-center">
                 <div className="rounded-xl bg-gray-50 p-3">
-                  <p className="text-xs text-muted">Price</p>
-                  <p className="font-bold">{money(b.price)}</p>
+                  <p className="text-xs text-muted">{single ? "Price" : `Package price (${total} sessions)`}</p>
+                  <p className="font-bold">{money(due)}</p>
+                  {b.order?.promoCode && <p className="text-xs text-muted">{b.order.promoCode}{Number(b.order.discount) > 0 ? `: ${money(b.order.discount)} off` : b.order.sessionsFree ? `: ${b.order.sessionsFree} free` : ""}</p>}
                 </div>
                 <div className="rounded-xl bg-brand-50 p-3">
                   <p className="text-xs text-muted">Paid</p>
-                  <p className="font-bold text-brand-800">{money(paid)}</p>
+                  <p className="font-bold text-brand-800">{money(m.paid)}</p>
+                  {m.refunded > 0 && <p className="text-xs text-muted">{money(m.refunded)} refunded</p>}
                 </div>
                 <div className="rounded-xl bg-amber-50 p-3">
                   <p className="text-xs text-muted">Balance</p>
-                  <p className="font-bold text-amber-800">{b.price != null ? money(Math.max(0, Number(b.price) - paid)) : "—"}</p>
+                  <p className="font-bold text-amber-800">{money(balance)}</p>
                 </div>
               </div>
-              {b.payments.length === 0 ? (
+              {m.rows.length === 0 ? (
                 <p className="text-sm text-muted">No payments recorded.</p>
               ) : (
                 <ul className="divide-y divide-line">
-                  {b.payments.map((p) => (
+                  {m.rows.map((p) => (
                     <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                       <div>
                         <p className="font-semibold">
@@ -342,7 +402,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge tone={PAYMENT_STATUS_TONE[p.status]}>{humanize(p.status)}</Badge>
-                        {can(user, "payments.delete") && <DeleteButton action={deletePayment} id={p.id} confirm="Delete this payment record?" />}
+                        {can(user, "payments.delete") && !p.externalId && <DeleteButton action={deletePayment} id={p.id} confirm="Delete this payment record?" />}
                       </div>
                     </li>
                   ))}
@@ -384,7 +444,7 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                   <ActionForm action={resendNotification} className="flex items-center gap-1">
                     <input type="hidden" name="id" value={b.id} />
                     <select name="event" aria-label="Notification to send" className="max-w-36 rounded-lg border border-line px-2 py-1 text-xs">
-                      {NOTIFY_EVENTS.filter((e) => e.key !== "booking.admin_new").map((e) => (
+                      {NOTIFY_EVENTS.filter((e) => ["booking.received", "booking.confirmed", "booking.rescheduled", "booking.reminder", "booking.completed"].includes(e.key)).map((e) => (
                         <option key={e.key} value={e.key}>
                           {e.label}
                         </option>

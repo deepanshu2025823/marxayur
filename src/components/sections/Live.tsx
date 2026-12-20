@@ -25,7 +25,7 @@ export async function Services({ s }: { s: ServicesSection }) {
   else if (s.filter === "specialized") list = list.filter((x) => !x.isFeatured);
   else if (s.filter === "home") list = list.filter((x) => x.showOnHome && !x.isFeatured);
   if (s.limit) list = list.slice(0, s.limit);
-  const price = (x: (typeof list)[number]) => (x.price != null ? formatGBP(x.price) : x.priceLabel || "");
+  const price = (x: (typeof list)[number]) => (x.price != null ? formatGBP(x.price) : "");
   const layout = s.layout || (s.filter === "featured" ? "signature" : "grid");
 
   return (
@@ -41,7 +41,7 @@ export async function Services({ s }: { s: ServicesSection }) {
               </div>
               <div className="flex flex-col justify-center p-7 sm:p-10">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-600">
-                  {[x.category === "Signature Therapies" ? "Signature Therapy" : null, x.durationLabel].filter(Boolean).join(" • ")}
+                  {[x.category === "Signature Therapies" ? "Signature Therapy" : null, x.durationLabel, price(x)].filter(Boolean).join(" • ")}
                 </p>
                 <h3 className="mt-2 font-display text-3xl font-bold text-ink sm:text-4xl">{x.name}</h3>
                 {x.subtitle && <p className="mt-1 font-semibold text-brand-600">{x.subtitle}</p>}
@@ -58,7 +58,7 @@ export async function Services({ s }: { s: ServicesSection }) {
                       Learn more <Icon name="arrow_forward" />
                     </SmartLink>
                   )}
-                  {x.isBookable && (
+                  {x.isBookable && x.price != null && (
                     <Link href={`/book/?service=${x.slug}`} className="btn btn-primary">
                       <Icon name="event_available" /> Book now
                     </Link>
@@ -88,7 +88,7 @@ export async function Services({ s }: { s: ServicesSection }) {
                   ) : (
                     <span />
                   )}
-                  {x.isBookable && (
+                  {x.isBookable && x.price != null && (
                     <Link href={`/book/?service=${x.slug}`} className="btn btn-primary !min-h-10 !px-4 !py-2 text-xs" aria-label={`Book ${x.name}`}>
                       Book
                     </Link>

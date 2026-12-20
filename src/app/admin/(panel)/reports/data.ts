@@ -25,13 +25,13 @@ export async function buildReport(p: ReportParams) {
   const where: Prisma.BookingWhereInput = {
     date: { gte: toDbDate(p.from), lte: toDbDate(p.to) },
     ...(+p.service ? { serviceId: +p.service } : {}),
-    ...(+p.doctor ? { doctorId: +p.doctor } : {}),
+    ...(+p.doctor ? { practitionerId: +p.doctor } : {}),
     ...(+p.location ? { locationId: +p.location } : {}),
     ...(p.status ? { status: p.status as never } : {}),
   };
   const [bookings, payments, newCustomers] = await Promise.all([
-    db.booking.findMany({ where, select: { id: true, status: true, paymentStatus: true, serviceName: true, price: true, customerId: true, doctor: { select: { name: true } }, location: { select: { name: true } }, date: true } }),
-    db.payment.findMany({ where: { paidAt: { gte: toDbDate(p.from), lt: toDbDate(addDays(p.to, 1)) }, booking: where.serviceId || where.doctorId || where.locationId ? { ...where, date: undefined } : undefined }, select: { amount: true, method: true, status: true } }),
+    db.booking.findMany({ where, select: { id: true, status: true, paymentStatus: true, serviceName: true, price: true, customerId: true, practitioner: { select: { name: true } }, location: { select: { name: true } }, date: true } }),
+    db.payment.findMany({ where: { paidAt: { gte: toDbDate(p.from), lt: toDbDate(addDays(p.to, 1)) }, booking: where.serviceId || where.practitionerId || where.locationId ? { ...where, date: undefined } : undefined }, select: { amount: true, method: true, status: true } }),
     db.customer.count({ where: { createdAt: { gte: toDbDate(p.from), lt: toDbDate(addDays(p.to, 1)) } } }),
   ]);
   const group = <K extends string>(keyFn: (b: (typeof bookings)[number]) => K) => {
@@ -64,7 +64,7 @@ export async function buildReport(p: ReportParams) {
     total: bookings.length,
     byStatus: group((b) => b.status),
     byService: group((b) => b.serviceName),
-    byDoctor: group((b) => b.doctor?.name ?? "Unassigned"),
+    byDoctor: group((b) => b.practitioner?.name ?? "Unassigned"),
     byLocation: group((b) => b.location.name),
     byPaymentStatus: group((b) => b.paymentStatus),
     bookedValue: bookings.filter((b) => b.status !== "CANCELLED" && b.status !== "NO_SHOW").reduce((a, b) => a + Number(b.price ?? 0), 0),

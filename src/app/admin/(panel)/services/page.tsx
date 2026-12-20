@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -46,7 +47,7 @@ export default async function ServicesPage() {
                 </Td>
                 <Td className="text-xs">{s.category}</Td>
                 <Td className="whitespace-nowrap">{s.durationLabel || `${s.durationMin} min`}</Td>
-                <Td className="whitespace-nowrap font-semibold">{s.price != null ? money(s.price) : s.priceLabel || "On consultation"}</Td>
+                <Td className="whitespace-nowrap font-semibold">{s.price != null ? money(s.price) : <span className="inline-flex items-center gap-1 text-sm text-amber-800"><Icon name="warning" className="text-base" /> Price missing: not bookable online</span>}</Td>
                 <Td>
                   <div className="flex flex-wrap gap-1">
                     <Badge tone={s.isActive ? "green" : "gray"}>{s.isActive ? "Active" : "Inactive"}</Badge>

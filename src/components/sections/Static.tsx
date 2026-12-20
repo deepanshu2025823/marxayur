@@ -21,9 +21,12 @@ type Ctx = { isFirst: boolean };
 
 /* ───────── Phone chips (used by hero & CTA) ───────── */
 async function Phones({ kind, dark }: { kind: "landline" | "mobile" | "whatsapp"; dark?: boolean }) {
-  const locs = await getLocations();
+  const all = await getLocations();
+  // One WhatsApp number for every branch: show it once.
+  const shared = kind === "whatsapp" && all.length > 1 && !!all[0].whatsapp && all.every((l) => l.whatsapp === all[0].whatsapp);
+  const locs = shared ? all.slice(0, 1) : all;
   return (
-    <ul className="mt-6 grid gap-2 sm:grid-cols-3">
+    <ul className={cn("mt-6 grid gap-2", shared ? "max-w-xs" : "sm:grid-cols-3")}>
       {locs.map((l) => {
         const num = kind === "landline" ? l.landline || l.mobile : kind === "mobile" ? l.mobile : l.whatsapp || l.mobile;
         if (!num) return null;
@@ -43,8 +46,8 @@ async function Phones({ kind, dark }: { kind: "landline" | "mobile" | "whatsapp"
                 <Icon name={kind === "whatsapp" ? "chat" : "call"} />
               </span>
               <span className="min-w-0 text-left">
-                <span className={cn("block truncate text-xs", dark ? "text-brand-200" : "text-muted")}>{l.shortName}</span>
-                <span className="block font-semibold">{kind === "whatsapp" ? l.mobile || num : num}</span>
+                <span className={cn("block truncate text-xs", dark ? "text-brand-200" : "text-muted")}>{shared ? "WhatsApp, all branches" : l.shortName}</span>
+                <span className="block font-semibold">{num}</span>
               </span>
             </a>
           </li>

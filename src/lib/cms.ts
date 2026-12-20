@@ -104,6 +104,7 @@ export const getTeam = unstable_cache(
     db.teamMember.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      omit: { notifyEmail: true, weekHours: true, userId: true },
       include: { location: { select: { id: true, name: true, shortName: true, slug: true, sortOrder: true } } },
     }),
   ["team"],

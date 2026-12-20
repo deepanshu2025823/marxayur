@@ -41,7 +41,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const [r, services, doctors, locations] = await Promise.all([
     buildReport(p),
     db.service.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    db.user.findMany({ where: { role: { key: { in: ["DOCTOR", "STAFF"] } } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    db.teamMember.findMany({ where: userBranch(user) ? { locationId: userBranch(user)! } : {}, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.location.findMany({ select: { id: true, name: true }, orderBy: { sortOrder: "asc" } }),
   ]);
   const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v) as [string, string][]).toString();

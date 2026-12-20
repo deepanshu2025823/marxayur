@@ -20,13 +20,15 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
     .map((i) => ({ href: i!.href, label: i!.label.split(" ")[0]!, icon: i!.icon }));
 
   // Attention counts for the sidebar (only for modules the user can open).
-  const [pending, newEnquiries, general] = await Promise.all([
+  const [pending, cancels, newEnquiries, general] = await Promise.all([
     canAny(user, ["bookings.view", "bookings.view_own"]) ? db.booking.count({ where: { AND: [bookingScope(user), { status: "PENDING" }] } }) : 0,
+    can(user, "bookings.cancel") ? db.cancelRequest.count({ where: { status: { in: ["PENDING", "PROCESSING"] }, booking: { is: bookingScope(user) } } }) : 0,
     can(user, "enquiries.view") ? db.enquiry.count({ where: { status: "NEW" } }) : 0,
     getSetting("general"),
   ]);
   const badges: Record<string, number> = {};
   if (pending) badges["/admin/bookings/"] = pending;
+  if (cancels) badges["/admin/cancellations/"] = cancels;
   if (newEnquiries) badges["/admin/enquiries/"] = newEnquiries;
 
   return (

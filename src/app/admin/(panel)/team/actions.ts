@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { fd, guarded } from "@/lib/action";
 import { audit } from "@/lib/audit";
@@ -23,7 +24,25 @@ const schema = z.object({
   locationId: z.number().int().nullable(),
   userId: z.number().int().nullable(),
   isActive: z.boolean(),
+  gender: z.enum(["MALE", "FEMALE"]).nullable(),
+  notifyEmail: z.string().email("Enter a valid email").max(191).nullable(),
+  isBookable: z.boolean(),
 });
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Working days of a practitioner. null = same as the clinic. */
+function weekHours(f: FormData) {
+  if (fd.str(f, "hoursMode") !== "own") return null;
+  const out: Record<string, { open: string; close: string } | null> = {};
+  for (let d = 0; d < 7; d++) {
+    const open = fd.str(f, `wh_open_${d}`);
+    const close = fd.str(f, `wh_close_${d}`);
+    if (!fd.bool(f, `wh_on_${d}`)) out[d] = null;
+    else if (!TIME.test(open) || !TIME.test(close) || close <= open) return "invalid" as const;
+    else out[d] = { open, close };
+  }
+  return out;
+}
 
 export const saveTeamMember = guarded(["team.create", "team.edit"], async (user, f) => {
   const id = fd.optInt(f, "id");
@@ -43,17 +62,24 @@ export const saveTeamMember = guarded(["team.create", "team.edit"], async (user,
     locationId: fd.optInt(f, "locationId"),
     userId: fd.optInt(f, "userId"),
     isActive: fd.bool(f, "isActive"),
+    gender: fd.opt(f, "gender"),
+    notifyEmail: fd.opt(f, "notifyEmail"),
+    isBookable: fd.bool(f, "isBookable"),
   });
+  if (data.isBookable && (!data.gender || !data.locationId)) return { ok: false, error: "To take online bookings, choose male or female and a clinic." };
+  const hours = weekHours(f);
+  if (hours === "invalid") return { ok: false, error: "Check the working hours: each working day needs a start and a later end time." };
+  const row = { ...data, weekHours: hours ?? Prisma.DbNull };
   if (data.userId) {
     const taken = await db.teamMember.findFirst({ where: { userId: data.userId, NOT: id ? { id } : undefined } });
     if (taken) return { ok: false, error: `That login is already linked to ${taken.name}.` };
   }
   if (id) {
     const before = await db.teamMember.findUnique({ where: { id } });
-    await db.teamMember.update({ where: { id }, data });
+    await db.teamMember.update({ where: { id }, data: row });
     await audit(user, "team.update", "team", id, `Updated team member ${data.name}`, before, data);
   } else {
-    const r = await db.teamMember.create({ data: { ...data, sortOrder: await nextSortOrder("teamMember") } });
+    const r = await db.teamMember.create({ data: { ...row, sortOrder: await nextSortOrder("teamMember") } });
     await audit(user, "team.create", "team", r.id, `Added team member ${data.name}`);
   }
   purgeCms();
