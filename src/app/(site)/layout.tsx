@@ -4,7 +4,7 @@ import { getSetting } from "@/lib/settings";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { BottomNav } from "@/components/site/BottomNav";
-import { InjectHtml, PreloaderOff, PwaInstall, WhatsAppFloat } from "@/components/site/Widgets";
+import { AnnouncementPopup, InjectHtml, PreloaderOff, PwaInstall, WhatsAppFloat } from "@/components/site/Widgets";
 
 export const revalidate = 3600;
 
@@ -39,6 +39,17 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-white">
         Skip to content
       </a>
+      {g.topBar.enabled && g.topBar.text && (
+        <div className="bg-brand-800 px-4 py-2 text-center text-sm font-medium text-white">
+          {g.topBar.link ? (
+            <a href={g.topBar.link} className="underline-offset-2 hover:underline">
+              {g.topBar.text}
+            </a>
+          ) : (
+            g.topBar.text
+          )}
+        </div>
+      )}
       <Header nav={menus.header} branches={branches} logo={g.logo} logoAlt={g.logoAlt} siteName={g.siteName} cta={g.headerCta} consultTitle={g.consultTitle} />
       <main id="main" className="pb-20 lg:pb-0">
         {children}
@@ -48,6 +59,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       {g.whatsappFloat && <WhatsAppFloat branches={branches} />}
       <PwaInstall enabled={pwa.installPrompt} appName={pwa.shortName} />
       <PreloaderOff />
+      {g.popup.enabled && g.popup.image && <AnnouncementPopup image={g.popup.image} alt={g.popup.alt} link={g.popup.link} until={g.popup.until} />}
 
       {seo.gtmId && (
         <Script id="gtm" strategy="afterInteractive">{`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${seo.gtmId.replace(/[^A-Z0-9-]/gi, "")}');`}</Script>

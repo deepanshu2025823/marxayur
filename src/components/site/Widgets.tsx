@@ -191,3 +191,68 @@ export function InjectHtml({ html, target = "body" }: { html: string; target?: "
   }, [html, target]);
   return null;
 }
+
+/* Announcement popup (e.g. holiday closure) — once per visit, hidden after its last day */
+const londonToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date());
+export function AnnouncementPopup({ image, alt, link, until }: { image: string; alt: string; link: string; until: string }) {
+  const [open, setOpen] = useState(false);
+  const key = `ma-popup:${image}`;
+  useEffect(() => {
+    if (until && londonToday() > until) return;
+    try {
+      if (sessionStorage.getItem(key)) return;
+    } catch {}
+    // open only once the image has loaded (never an empty box), and not before the preloader is gone
+    let alive = true;
+    const start = Date.now();
+    const pre = new window.Image();
+    pre.onload = () => alive && setTimeout(() => alive && setOpen(true), Math.max(0, 900 - (Date.now() - start)));
+    pre.src = image;
+    return () => {
+      alive = false;
+    };
+  }, [key, until, image]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  function close() {
+    setOpen(false);
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch {}
+  }
+  if (!open) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  const img = <img src={image} alt={alt || "Announcement"} width={864} height={1152} className="block h-auto max-h-[78vh] w-auto max-w-full rounded-2xl object-contain" />;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={alt || "Announcement"} className="fixed inset-0 z-[90] grid place-items-center bg-ink/60 p-4 backdrop-blur-sm" onClick={close}>
+      <div className="relative max-w-[min(92vw,30rem)] rounded-3xl bg-white p-2 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        {link ? (
+          <a href={link} onClick={close}>
+            {img}
+          </a>
+        ) : (
+          img
+        )}
+        <button
+          type="button"
+          autoFocus
+          onClick={close}
+          aria-label="Close"
+          className="absolute -right-3 -top-3 grid size-10 place-items-center rounded-full bg-white text-ink shadow-lg ring-1 ring-line transition hover:bg-brand-50"
+        >
+          <Icon name="close" />
+        </button>
+      </div>
+    </div>
+  );
+}

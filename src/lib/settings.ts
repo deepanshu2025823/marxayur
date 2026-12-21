@@ -15,7 +15,8 @@ export type GeneralSettings = {
   credit: { label: string; href: string };
   socials: { icon: string; label: string; href: string }[];
   newsletter: { enabled: boolean; title: string; text: string };
-  topBar: { enabled: boolean; text: string };
+  topBar: { enabled: boolean; text: string; link: string };
+  popup: { enabled: boolean; image: string; alt: string; link: string; until: string }; // until = last day shown (YYYY-MM-DD, London)
   headerCta: { label: string; href: string };
   consultTitle: string; // header dropdown heading "Call for Consultation"
   whatsappFloat: boolean;
@@ -106,7 +107,8 @@ export const DEFAULTS = {
     credit: { label: "", href: "" },
     socials: [],
     newsletter: { enabled: true, title: "Stay Connected", text: "Get Ayurvedic tips & wellness insights delivered to your inbox." },
-    topBar: { enabled: false, text: "" },
+    topBar: { enabled: false, text: "", link: "" },
+    popup: { enabled: false, image: "", alt: "", link: "", until: "" },
     headerCta: { label: "Book Now", href: "/book/" },
     consultTitle: "Call for Consultation",
     whatsappFloat: true,
