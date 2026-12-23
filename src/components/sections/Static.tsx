@@ -88,9 +88,9 @@ export function Hero({ s, ctx }: { s: HeroSection; ctx: Ctx }) {
 
   if (variant === "split") {
     return (
-      <section id={s.anchor} className="relative overflow-hidden bg-gradient-to-br from-grass-300 via-grass-400 to-grass-500 [&_.btn-outline]:bg-white/90">
-        <div className="pointer-events-none absolute -left-40 top-0 size-[32rem] rounded-full bg-grass-200/60 blur-3xl" />
-        <div className="pointer-events-none absolute -right-20 bottom-0 size-80 rounded-full bg-white/20 blur-3xl" />
+      <section id={s.anchor} className="relative overflow-hidden bg-gradient-to-br from-grass-50 via-grass-100 to-grass-200 [&_.btn-outline]:bg-white/90">
+        <div className="pointer-events-none absolute -left-40 top-0 size-[32rem] rounded-full bg-white/60 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 bottom-0 size-80 rounded-full bg-grass-200/40 blur-3xl" />
         <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
           <div className="animate-fade-up">
             {s.eyebrow && <p className="eyebrow !text-brand-900">{s.eyebrow}</p>}
@@ -125,7 +125,7 @@ export function Hero({ s, ctx }: { s: HeroSection; ctx: Ctx }) {
                   </span>
                 </div>
               )}
-              <div className="absolute -right-3 -top-3 hidden size-24 rounded-full border-2 border-dashed border-white/70 sm:block" />
+              <div className="absolute -right-3 -top-3 hidden size-24 rounded-full border-2 border-dashed border-grass-400/70 sm:block" />
             </div>
           )}
         </div>
