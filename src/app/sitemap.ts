@@ -5,10 +5,13 @@ import { siteUrl } from "@/lib/utils";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { pages, posts, cats, seo } = await getSitemapEntries();
+  const { pages, posts, cats, seo, redirected } = await getSitemapEntries();
+  // A URL that redirects elsewhere must not be listed (Google reports it as a sitemap error).
+  const moved = new Set(redirected.map((f) => "/" + f.replace(/^\/+|\/+$/g, "") + "/"));
   const meta = new Map(seo.map((s) => [s.path, s]));
   type Freq = NonNullable<MetadataRoute.Sitemap[number]["changeFrequency"]>;
   const entry = (path: string, lastModified: Date | string, defPriority: number, images?: string[]) => {
+    if (moved.has(path)) return null;
     const m = meta.get(path);
     if (m && (!m.sitemapInclude || !m.robotsIndex)) return null;
     if (m?.canonical && m.canonical !== path && !/^https?:/.test(m.canonical)) return null; // canonicalised elsewhere

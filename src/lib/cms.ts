@@ -138,13 +138,14 @@ export const getRedirect = unstable_cache(
 /** Everything needed for sitemap.xml */
 export const getSitemapEntries = unstable_cache(
   async () => {
-    const [pages, posts, cats, seo] = await Promise.all([
+    const [pages, posts, cats, seo, redirects] = await Promise.all([
       db.page.findMany({ where: { status: "PUBLISHED", showInSitemap: true }, select: { slug: true, updatedAt: true } }),
       db.post.findMany({ where: { status: "PUBLISHED" }, select: { slug: true, updatedAt: true, coverImage: true } }),
       db.category.findMany({ select: { slug: true, posts: { where: { status: "PUBLISHED" }, select: { id: true }, take: 1 } } }),
       db.seoMeta.findMany({ select: { path: true, robotsIndex: true, sitemapInclude: true, sitemapPriority: true, sitemapChangefreq: true, canonical: true } }),
+      db.redirect.findMany({ where: { isActive: true }, select: { from: true } }),
     ]);
-    return { pages, posts, cats: cats.filter((c) => c.posts.length).map((c) => c.slug), seo };
+    return { pages, posts, cats: cats.filter((c) => c.posts.length).map((c) => c.slug), seo, redirected: redirects.map((r) => r.from) };
   },
   ["sitemap"],
   opts,

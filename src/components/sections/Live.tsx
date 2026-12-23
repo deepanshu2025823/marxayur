@@ -109,6 +109,7 @@ export async function Specialities({ s }: { s: SpecialitiesSection }) {
   const all = await getSpecialities();
   const list = s.mode === "home" ? all.filter((x) => x.showOnHome) : all;
   const full = s.mode === "full";
+  const CardH = s.title ? "h3" : "h2"; // keep the heading order when the section has no title
   return (
     <Shell id={s.anchor} bg={s.bg ?? "cream"}>
       <Heading eyebrow={s.eyebrow} title={s.title} intro={s.intro} />
@@ -123,7 +124,7 @@ export async function Specialities({ s }: { s: SpecialitiesSection }) {
               </span>
             </div>
             <div className="flex flex-1 flex-col p-6">
-              <h3 className="font-display text-xl font-semibold text-ink">{x.title}</h3>
+              <CardH className="font-display text-xl font-semibold text-ink">{x.title}</CardH>
               {full && x.subtitle && <p className="mt-1 text-sm font-semibold text-brand-600">{x.subtitle}</p>}
               <Html html={full ? x.description || x.summary : x.summary || x.description} className="mt-2 text-sm leading-relaxed text-muted" />
               {x.href && (
@@ -476,7 +477,7 @@ export async function Posts({ s, page = 1, basePath }: { s: PostsSection; page?:
   return (
     <Shell id={s.anchor} bg={s.bg}>
       <Heading eyebrow={s.eyebrow} title={s.title} intro={s.intro} />
-      <PostGrid items={items} />
+      <PostGrid items={items} headingLevel={s.title ? 3 : 2} />
       {s.showPagination !== false && pages > 1 && (
         <nav className="mt-12 flex flex-wrap items-center justify-center gap-2" aria-label="Blog pagination">
           {Array.from({ length: pages }).map((_, i) => {
@@ -494,13 +495,14 @@ export async function Posts({ s, page = 1, basePath }: { s: PostsSection; page?:
   );
 }
 
-export function PostGrid({ items }: { items: Awaited<ReturnType<typeof getPosts>>["items"] }) {
+export function PostGrid({ items, headingLevel = 3 }: { items: Awaited<ReturnType<typeof getPosts>>["items"]; headingLevel?: 2 | 3 }) {
+  const CardH = headingLevel === 2 ? "h2" : "h3";
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((p) => (
         <article key={p.id} className="group flex flex-col overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-line transition duration-300 hover:-translate-y-1 hover:shadow-lift">
           <Link href={`/${p.slug}/`} className="relative block aspect-[16/10] overflow-hidden bg-brand-50" tabIndex={-1} aria-hidden="true">
-            {p.coverImage && <Image src={p.coverImage} alt="" fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" loading="lazy" />}
+            {p.coverImage && <Image src={p.coverImage} alt={p.coverAlt || p.title} fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" loading="lazy" />}
           </Link>
           <div className="flex flex-1 flex-col p-6">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted">
@@ -508,11 +510,11 @@ export function PostGrid({ items }: { items: Awaited<ReturnType<typeof getPosts>
               <time dateTime={new Date(p.publishedAt).toISOString()}>{fmtDate(p.publishedAt)}</time>
               {p.readMinutes ? <span>{p.readMinutes} min read</span> : null}
             </p>
-            <h3 className="mt-3 font-display text-xl font-semibold leading-snug text-ink">
+            <CardH className="mt-3 font-display text-xl font-semibold leading-snug text-ink">
               <Link href={`/${p.slug}/`} className="hover:text-brand-700">
                 {p.title}
               </Link>
-            </h3>
+            </CardH>
             {p.excerpt && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">{p.excerpt}</p>}
             <Link href={`/${p.slug}/`} className="mt-auto inline-flex min-h-10 items-center gap-1 pt-4 text-sm font-semibold text-brand-700 hover:gap-2">
               Read article <span className="sr-only">: {p.title}</span>
