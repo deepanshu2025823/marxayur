@@ -16,6 +16,12 @@ import type {
 } from "@/lib/sections";
 import { Buttons, Heading, Html, Shell, SmartLink } from "./shared";
 import { getLocations } from "@/lib/cms";
+import { WhatsAppMenu } from "@/components/site/Widgets";
+
+async function CtaWhatsApp() {
+  const locs = await getLocations();
+  return <WhatsAppMenu branches={locs.map((l) => ({ slug: l.slug, shortName: l.shortName, whatsapp: l.whatsapp, mobile: l.mobile }))} />;
+}
 
 type Ctx = { isFirst: boolean };
 
@@ -739,14 +745,19 @@ export function Faq({ s }: { s: FaqSection }) {
 export function Cta({ s }: { s: CtaSection }) {
   return (
     <section id={s.anchor} className="px-4 py-12 sm:py-16">
-      <div className="relative mx-auto overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 px-6 py-12 text-center text-white shadow-lift sm:px-12 sm:py-16">
-        <div className="pointer-events-none absolute -left-16 -top-16 size-64 rounded-full bg-gold-400/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -right-10 size-72 rounded-full bg-brand-400/30 blur-3xl" />
-        <div className="relative mx-auto max-w-3xl">
+      <div className="relative mx-auto rounded-[2rem] bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 px-6 py-12 text-center text-white shadow-lift sm:px-12 sm:py-16">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[2rem]">
+          <div className="absolute -left-16 -top-16 size-64 rounded-full bg-gold-400/25 blur-3xl" />
+          <div className="absolute -bottom-20 -right-10 size-72 rounded-full bg-brand-400/30 blur-3xl" />
+        </div>
+        <div className="relative z-10 mx-auto max-w-3xl">
           {s.eyebrow && <p className="eyebrow justify-center !text-gold-300">{s.eyebrow}</p>}
           <h2 className="mt-2 font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">{s.title}</h2>
           {s.text && <Html html={s.text} className="mx-auto mt-4 max-w-2xl text-base text-brand-100 sm:text-lg" />}
-          <Buttons buttons={s.buttons} className="mt-8" center dark />
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Buttons buttons={s.buttons} center dark />
+            <CtaWhatsApp />
+          </div>
           {s.showPhones && <Phones kind={s.showPhones} dark />}
         </div>
       </div>
