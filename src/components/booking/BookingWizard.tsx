@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,6 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
   const slotsLoading = slotData.key !== slotKey;
   const { slots, closed } = slotData;
   const time = pick.key === slotKey ? pick.time : "";
-  const chosen = slotsLoading ? undefined : slots.find((s) => s.time === time);
   const finalDoctor = doctorId ?? (time ? pick.doctorId : null);
   const doctor = doctors.find((d) => d.id === finalDoctor) ?? null;
 
@@ -256,7 +255,6 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
       </div>
     );
 
-  const canNext = [!!locationId, !!serviceId, !!gender && doctors.length > 0, !!date && !!time && !!chosen?.available, true][step];
   const stepper = (
     <div className="inline-flex items-center rounded-full border border-line bg-white" role="group" aria-label="Number of sessions">
       <button type="button" onClick={() => setSessions((n) => Math.max(1, n - 1))} disabled={sessions <= 1} aria-label="One session less" className="grid size-11 place-items-center rounded-full text-brand-700 disabled:text-gray-400">
@@ -288,37 +286,68 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
       )}
 
       {/* Stepper */}
-      <ol className="mb-6 grid grid-cols-5 gap-1.5 sm:gap-2" aria-label="Booking steps">
+      <ol className="mb-6 grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr_auto_1fr] items-center" aria-label="Booking steps">
         {STEPS.map((s, i) => (
-          <li key={s.key}>
-            <button
-              type="button"
-              disabled={i > step}
-              onClick={() => i < step && go(i)}
-              aria-current={i === step ? "step" : undefined}
-              className={cn(
-                "flex w-full flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-center transition lg:flex-row lg:gap-2 lg:px-3",
-                i === step ? "bg-brand-600 text-white shadow-soft" : i < step ? "bg-brand-50 text-brand-800 hover:bg-brand-100" : "bg-sand/60 text-muted",
-              )}
-            >
-              <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", i === step ? "bg-white/20" : i < step ? "bg-brand-600 text-white" : "bg-white")}>
-                <Icon name={i < step ? "check" : s.icon} className="text-lg" />
-              </span>
-              <span className="text-[11px] font-semibold leading-tight sm:text-sm">{s.label}</span>
-            </button>
-          </li>
+          <Fragment key={s.key}>
+            {i > 0 && (
+              <li aria-hidden="true" className="grid place-items-center px-px sm:px-1">
+                <Icon name="chevron_right" className={cn("text-base sm:text-2xl", i <= step ? "text-brand-600" : "text-gray-400")} />
+              </li>
+            )}
+            <li className="h-full min-w-0">
+              <button
+                type="button"
+                disabled={i > step}
+                onClick={() => i < step && go(i)}
+                aria-current={i === step ? "step" : undefined}
+                className={cn(
+                  "flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-0.5 py-2 text-center transition lg:flex-row lg:gap-2 lg:px-3",
+                  i === step ? "bg-brand-600 text-white shadow-soft" : i < step ? "bg-brand-50 text-brand-800 hover:bg-brand-100" : "bg-sand/60 text-muted",
+                )}
+              >
+                <span className={cn("grid size-8 shrink-0 place-items-center rounded-full", i === step ? "bg-white/20" : i < step ? "bg-brand-600 text-white" : "bg-white")}>
+                  <Icon name={i < step ? "check" : s.icon} className="text-lg" />
+                </span>
+                <span className="w-full break-words text-[10px] font-semibold leading-tight min-[400px]:text-[11px] sm:text-sm lg:w-auto">{s.label}</span>
+              </button>
+            </li>
+          </Fragment>
         ))}
       </ol>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="card min-w-0 p-4 sm:p-6">
+          {step > 0 && (
+            <div className="-mt-1 mb-4 flex items-center justify-between gap-3 border-b border-line pb-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitErr("");
+                  go(step - 1);
+                }}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-50"
+              >
+                <Icon name="arrow_back" /> Back
+              </button>
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Step {step + 1} of {STEPS.length}
+              </span>
+            </div>
+          )}
           {step === 0 && (
             <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Choose your clinic</legend>
               <p className="mt-1 text-sm text-muted">{opts.settings.intro}</p>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {opts.locations.map((l) => (
-                  <Choice key={l.id} active={locationId === l.id} onClick={() => setLocationId(l.id)}>
+                  <Choice
+                    key={l.id}
+                    active={locationId === l.id}
+                    onClick={() => {
+                      setLocationId(l.id);
+                      go(1);
+                    }}
+                  >
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
                       <Icon name="storefront" className="text-2xl" />
                     </span>
@@ -340,7 +369,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
           {step === 1 && (
             <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Select a treatment</legend>
-              <p className="mt-1 text-sm text-muted">Prices are per session.</p>
+              <p className="mt-1 text-sm text-muted">Tap a treatment to continue. Prices are per session; you can choose how many sessions at the last step.</p>
               <div className="no-scrollbar -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
                 {categories.map((c) => (
                   <button
@@ -358,7 +387,14 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                 {opts.services
                   .filter((s) => cat === "All" || s.category === cat)
                   .map((s) => (
-                    <Choice key={s.id} active={serviceId === s.id} onClick={() => setServiceId(s.id)}>
+                    <Choice
+                      key={s.id}
+                      active={serviceId === s.id}
+                      onClick={() => {
+                        setServiceId(s.id);
+                        go(2);
+                      }}
+                    >
                       {s.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={s.image} alt={s.imageAlt || s.name} loading="lazy" className="size-16 shrink-0 rounded-xl object-cover" />
@@ -380,17 +416,6 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                     </Choice>
                   ))}
               </div>
-              {service && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-50/70 p-4">
-                  <div>
-                    <p className="font-semibold">How many sessions?</p>
-                    <p className="text-sm text-muted">
-                      {sessions} × {gbp(service.price)} = <strong className="text-ink">{gbp(subtotal)}</strong>
-                    </p>
-                  </div>
-                  {stepper}
-                </div>
-              )}
             </fieldset>
           )}
 
@@ -417,7 +442,13 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                     </p>
                   ) : (
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <Choice active={doctorId === null} onClick={() => setDoctorPick(null)}>
+                      <Choice
+                        active={doctorId === null}
+                        onClick={() => {
+                          setDoctorPick(null);
+                          go(TIME);
+                        }}
+                      >
                         <span className="grid size-14 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700">
                           <Icon name="groups" className="text-2xl" />
                         </span>
@@ -427,7 +458,14 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                         </span>
                       </Choice>
                       {doctors.map((d) => (
-                        <Choice key={d.id} active={doctorId === d.id} onClick={() => setDoctorPick(d.id)}>
+                        <Choice
+                          key={d.id}
+                          active={doctorId === d.id}
+                          onClick={() => {
+                            setDoctorPick(d.id);
+                            go(TIME);
+                          }}
+                        >
                           {d.photo ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={d.photo} alt="" loading="lazy" className="size-14 shrink-0 rounded-full object-cover object-top" />
@@ -453,7 +491,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
             <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Pick a date & time</legend>
               <p className="mt-1 text-sm text-muted">
-                Times when {doctorId ? doctors.find((d) => d.id === doctorId)?.name : "a doctor"} is free at {location?.name}.{totalSessions > 1 ? " This is your first session; you can schedule the others from your account." : ""}
+                Times when {doctorId ? doctors.find((d) => d.id === doctorId)?.name : "a doctor"} is free at {location?.name}. Tap a time to continue.
               </p>
               <DateStrip days={days} value={date} onChange={setDate} />
               <div className="mt-5" aria-live="polite">
@@ -478,7 +516,11 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                         key={s.time}
                         type="button"
                         disabled={!s.available}
-                        onClick={() => setPick({ key: slotKey, time: s.time, doctorId: null })}
+                        onClick={() => {
+                          setSubmitErr("");
+                          setPick({ key: slotKey, time: s.time, doctorId: null });
+                          go(DETAILS);
+                        }}
                         aria-pressed={time === s.time}
                         className={cn(
                           "min-h-11 rounded-xl border text-sm font-semibold transition",
@@ -495,24 +537,6 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                   </div>
                 )}
               </div>
-              {chosen?.available && !doctorId && (
-                <div className="mt-5">
-                  <p className="text-sm font-semibold">Free at {t12(time)}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {[null, ...chosen.doctorIds].map((id) => (
-                      <button
-                        key={id ?? "any"}
-                        type="button"
-                        aria-pressed={pick.doctorId === id}
-                        onClick={() => setPick({ ...pick, doctorId: id })}
-                        className={cn("min-h-10 rounded-full border px-4 text-sm font-medium", pick.doctorId === id ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white hover:bg-brand-50")}
-                      >
-                        {id ? doctors.find((d) => d.id === id)?.name : "Any of them"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
               {submitErr && (
                 <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                   {submitErr}
@@ -525,37 +549,22 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
             <form onSubmit={submit} noValidate>
               <h2 className="text-xl font-semibold">Your details</h2>
               <p className="mt-1 text-sm text-muted">Your confirmation goes to this email and mobile number.</p>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <TextField label="Full name" name="name" autoComplete="name" value={form.name} error={errors.name} onChange={(v) => setForm({ ...form, name: v })} required />
-                <TextField label="Mobile number" name="mobile" type="tel" autoComplete="tel" inputMode="tel" placeholder="07123 456789" value={form.mobile} error={errors.mobile} onChange={(v) => setForm({ ...form, mobile: v })} required />
-                <TextField
-                  className="sm:col-span-2"
-                  label={`Email${opts.settings.requireEmail ? "" : " (optional, for confirmation)"}`}
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={form.email}
-                  error={errors.email}
-                  onChange={(v) => setForm({ ...form, email: v })}
-                  required={opts.settings.requireEmail}
-                />
-                <div className="sm:col-span-2">
-                  <label htmlFor="notes" className="mb-1.5 block text-sm font-medium">
-                    Notes for the clinic <span className="text-muted">(optional)</span>
-                  </label>
-                  <textarea
-                    id="notes"
-                    rows={3}
-                    maxLength={1500}
-                    value={form.notes}
-                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                    className="block w-full rounded-xl border border-line px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                    placeholder="Anything we should know before your visit?"
-                  />
+              {service && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-50/70 p-4">
+                  <div>
+                    <p className="font-semibold">How many sessions?</p>
+                    <p className="text-sm text-muted">
+                      {sessions} × {gbp(service.price)} = <strong className="text-ink">{gbp(subtotal)}</strong>
+                      {sessions > 1 && <span className="block text-xs">The time you picked is your first session; schedule the others from your account.</span>}
+                    </p>
+                  </div>
+                  {stepper}
                 </div>
+              )}
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div className="sm:col-span-2">
-                  <label htmlFor="promo" className="mb-1.5 block text-sm font-medium">
-                    Promo code <span className="text-muted">(optional)</span>
+                  <label htmlFor="promo" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
+                    <Icon name="local_offer" className="text-base text-gold-600" /> Promo / discount code <span className="text-muted">(optional)</span>
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -586,6 +595,33 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                       </span>
                     )}
                   </p>
+                </div>
+                <TextField label="Full name" name="name" autoComplete="name" value={form.name} error={errors.name} onChange={(v) => setForm({ ...form, name: v })} required />
+                <TextField label="Mobile number" name="mobile" type="tel" autoComplete="tel" inputMode="tel" placeholder="07123 456789" value={form.mobile} error={errors.mobile} onChange={(v) => setForm({ ...form, mobile: v })} required />
+                <TextField
+                  className="sm:col-span-2"
+                  label={`Email${opts.settings.requireEmail ? "" : " (optional, for confirmation)"}`}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={form.email}
+                  error={errors.email}
+                  onChange={(v) => setForm({ ...form, email: v })}
+                  required={opts.settings.requireEmail}
+                />
+                <div className="sm:col-span-2">
+                  <label htmlFor="notes" className="mb-1.5 block text-sm font-medium">
+                    Notes for the clinic <span className="text-muted">(optional)</span>
+                  </label>
+                  <textarea
+                    id="notes"
+                    rows={3}
+                    maxLength={1500}
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                    className="block w-full rounded-xl border border-line px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
+                    placeholder="Anything we should know before your visit?"
+                  />
                 </div>
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} aria-hidden />
                 <div className="rounded-xl bg-sand/60 p-4 text-sm sm:col-span-2">
@@ -625,28 +661,6 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
             </form>
           )}
 
-          {step < DETAILS && (
-            <div className="mt-6 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
-              {step > 0 ? (
-                <button type="button" onClick={() => go(step - 1)} className="btn btn-ghost">
-                  <Icon name="arrow_back" /> Back
-                </button>
-              ) : (
-                <span />
-              )}
-              <button
-                type="button"
-                disabled={!canNext}
-                onClick={() => {
-                  setSubmitErr("");
-                  go(step + 1);
-                }}
-                className="btn btn-primary"
-              >
-                Continue <Icon name="arrow_forward" />
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Summary */}

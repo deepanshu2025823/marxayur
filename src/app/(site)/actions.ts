@@ -5,8 +5,10 @@ import { db } from "@/lib/db";
 import { clientIp, throttle } from "@/lib/auth";
 import { emailLayout, sendMail } from "@/lib/mailer";
 import { getSetting } from "@/lib/settings";
+import { getLocations } from "@/lib/cms";
+import { waHref } from "@/lib/utils";
 
-export type PublicState = { ok?: boolean; error?: string; message?: string; fieldErrors?: Record<string, string> };
+export type PublicState = { ok?: boolean; error?: string; message?: string; fieldErrors?: Record<string, string>; whatsapp?: string };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -52,7 +54,28 @@ export async function submitContact(_: PublicState, fd: FormData): Promise<Publi
   } catch (e) {
     console.error("enquiry mail failed", e);
   }
-  return { ok: true, message: "Message sent successfully! Thank you for reaching out. Our team will get back to you within 24 hours." };
+  // Also hand the enquiry to the clinic's WhatsApp (the visitor sends it from their own WhatsApp).
+  let whatsapp: string | undefined;
+  try {
+    const number = (await getLocations()).find((l) => l.whatsapp)?.whatsapp;
+    if (number) {
+      const text = [
+        "New enquiry from the Marx Ayur website",
+        `Name: ${d.name}`,
+        `Email: ${d.email}`,
+        d.phone ? `Phone: ${d.phone}` : "",
+        d.subject ? `Subject: ${d.subject}` : "",
+        "",
+        d.message,
+      ]
+        .filter((l, i) => l || i === 5)
+        .join("\n");
+      whatsapp = waHref(number, text.slice(0, 1800));
+    }
+  } catch (e) {
+    console.error("enquiry whatsapp link failed", e);
+  }
+  return { ok: true, whatsapp, message: "Message sent successfully! Thank you for reaching out. Our team will get back to you within 24 hours." };
 }
 
 export async function subscribe(_: PublicState, fd: FormData): Promise<PublicState> {

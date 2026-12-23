@@ -12,7 +12,13 @@ export function ContactForm({ successMessage, source = "contact" }: { successMes
   const [state, action] = useActionState(submitContact, {} as PublicState);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.ok) ref.current?.reset();
+    if (!state.ok) return;
+    ref.current?.reset();
+    // On phones, open WhatsApp straight away with the enquiry filled in; on computers the button below does it.
+    if (state.whatsapp && window.matchMedia("(pointer: coarse)").matches) {
+      const t = setTimeout(() => window.location.assign(state.whatsapp!), 1200);
+      return () => clearTimeout(t);
+    }
   }, [state]);
   const err = (k: string) => state.fieldErrors?.[k];
   return (
@@ -27,6 +33,14 @@ export function ContactForm({ successMessage, source = "contact" }: { successMes
         <p role="status" className="flex gap-2 rounded-2xl bg-brand-50 p-4 text-sm font-medium text-brand-800">
           <Icon name="check_circle" className="text-brand-600" /> {successMessage || state.message}
         </p>
+      )}
+      {state.ok && state.whatsapp && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#25D366]/40 bg-[#25D366]/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm font-medium text-ink">Get a faster reply: send this enquiry to us on WhatsApp too.</p>
+          <a href={state.whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp shrink-0">
+            <Icon name="chat" /> Send on WhatsApp
+          </a>
+        </div>
       )}
       {state.error && (
         <p role="alert" className="flex gap-2 rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-700">

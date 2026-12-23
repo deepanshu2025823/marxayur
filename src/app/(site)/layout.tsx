@@ -40,7 +40,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       {g.topBar.enabled && g.topBar.text && (
-        <div className="bg-brand-800 px-4 py-2 text-center text-sm font-medium text-white">
+        <div className="bg-maroon-900 px-4 py-2 text-center text-sm font-medium text-gold-100">
           {g.topBar.link ? (
             <a href={g.topBar.link} className="underline-offset-2 hover:underline">
               {g.topBar.text}
