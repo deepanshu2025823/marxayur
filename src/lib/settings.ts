@@ -139,7 +139,7 @@ export const DEFAULTS = {
       logo: "/brand/logo.png",
       url: "https://marxayur.com",
       email: "marxayur.uk@gmail.com",
-      phone: "+44 1604 974737",
+      phone: "+44 1604 974 737",
       sameAs: [],
       priceRange: "££",
       medicalSpecialty: "Ayurveda",

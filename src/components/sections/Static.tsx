@@ -88,7 +88,7 @@ export function Hero({ s, ctx }: { s: HeroSection; ctx: Ctx }) {
 
   if (variant === "split") {
     return (
-      <section id={s.anchor} className="relative overflow-hidden bg-gradient-to-br from-grass-50 via-grass-100 to-grass-200 [&_.btn-outline]:bg-white/90">
+      <section id={s.anchor} className="relative overflow-hidden bg-gradient-to-br from-grass-50 via-grass-100 to-grass-200 [&_.btn-outline]:bg-white/90 [&_.btn-outline:hover]:bg-brand-700 [&_.btn-outline:hover]:text-white">
         <div className="pointer-events-none absolute -left-40 top-0 size-[32rem] rounded-full bg-white/60 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-0 size-80 rounded-full bg-grass-200/40 blur-3xl" />
         <div className="container-x relative grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-16 lg:py-24">
@@ -354,7 +354,6 @@ function CardItem({ it, variant, idx, dark }: { it: Item; variant: CardsSection[
           <div className="relative aspect-[4/3] overflow-hidden">
             <Image src={it.image} alt={it.imageAlt || it.title || ""} fill sizes="(min-width:1024px) 30vw, (min-width:640px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
             {it.badge && <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-brand-700 shadow">{it.badge}</span>}
-            {it.price && <span className="absolute right-3 top-3 rounded-full bg-gold-600 px-3 py-1 text-sm font-bold text-white shadow">{it.price}</span>}
           </div>
         )}
         {(it.title || it.text || it.subtitle || it.meta || it.href || it.list?.length) && <div className="flex flex-1 flex-col p-6">
@@ -363,6 +362,12 @@ function CardItem({ it, variant, idx, dark }: { it: Item; variant: CardsSection[
           {it.subtitle && <p className="mt-1 text-sm font-semibold text-brand-600">{it.subtitle}</p>}
           {it.text && <Html html={it.text} className="mt-3 text-sm leading-relaxed text-muted" />}
           {list}
+          {it.price && (
+            <p className="mt-4 flex items-center gap-2 border-t border-line pt-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted">Price</span>
+              <span className="rounded-full bg-gold-600 px-3 py-1 text-sm font-bold text-white">{it.price}</span>
+            </p>
+          )}
           <div className="mt-auto">{link}</div>
         </div>}
       </article>

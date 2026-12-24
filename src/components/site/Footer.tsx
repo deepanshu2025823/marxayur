@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/ui/Icon";
 import { NewsletterForm } from "./Widgets";
-import { telHref, waHref } from "@/lib/utils";
+import { telHref } from "@/lib/utils";
 import type { GeneralSettings } from "@/lib/settings";
 
 type L = { slug: string; shortName: string; address: string; landline: string | null; mobile: string | null; whatsapp: string | null; email: string | null };
@@ -10,7 +10,6 @@ type M = { id: number; label: string; href: string; newTab: boolean };
 
 export function Footer({ g, quick, legal, locations }: { g: GeneralSettings; quick: M[]; legal: M[]; locations: L[] }) {
   const year = new Date().getFullYear();
-  const wa = locations.find((l) => l.whatsapp)?.whatsapp;
   return (
     <footer className="relative overflow-hidden bg-brand-900 text-brand-100">
       <div className="pointer-events-none absolute -right-32 -top-32 size-96 rounded-full bg-brand-700/40 blur-3xl" />
@@ -63,11 +62,6 @@ export function Footer({ g, quick, legal, locations }: { g: GeneralSettings; qui
 
         <div className="lg:col-span-3">
           <h2 className="font-sans text-sm font-bold uppercase tracking-widest text-white">Contact Us</h2>
-          {wa && (
-            <a href={waHref(wa)} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-white hover:text-gold-300">
-              <Icon name="chat" className="text-[#4ade80]" /> WhatsApp {wa}
-            </a>
-          )}
           <ul className="mt-5 space-y-5">
             {locations.map((l) => (
               <li key={l.slug} className="text-sm">
