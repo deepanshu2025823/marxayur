@@ -451,7 +451,10 @@ export async function deleteBooking(_: ActionState, f: FormData): Promise<Action
     if (await db.payment.count({ where: { booking: b.orderId ? { orderId: b.orderId } : { id } } })) return { ok: false, error: "This booking has payments, so its record must be kept. Cancel it instead." };
     const gcal = await db.location.findUnique({ where: { id: b.locationId }, select: { gcalId: true } });
     await db.booking.delete({ where: { id } });
-    if (b.orderId && !(await db.booking.count({ where: { orderId: b.orderId } }))) await db.bookingOrder.delete({ where: { id: b.orderId } });
+    if (b.orderId && !(await db.booking.count({ where: { orderId: b.orderId } }))) {
+      await db.healthIntake.deleteMany({ where: { orderId: b.orderId } });
+      await db.bookingOrder.delete({ where: { id: b.orderId } });
+    }
     after(() => removeGoogleEvent(gcal?.gcalId ?? null, id));
     await audit(user, "booking.delete", "booking", id, `Deleted booking ${b.reference}`, { reference: b.reference, customer: b.customer.name, date: dateStr(b.date), time: b.time }, null);
     return { ok: true, message: "Booking deleted", redirectTo: "/admin/bookings/" };

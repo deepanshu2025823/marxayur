@@ -36,6 +36,10 @@ export async function GET(req: Request) {
     data: { customerNotes: null, internalNotes: null },
   });
 
+  // 2b. Health forms on orders that never went ahead.
+  const deadForms = await db.bookingOrder.findMany({ where: { status: { in: ["CANCELLED", "EXPIRED"] }, updatedAt: { lt: abandonedCutoff } }, select: { id: true }, take: 2000 });
+  const abandonedForms = deadForms.length ? (await db.healthIntake.deleteMany({ where: { orderId: { in: deadForms.map((o) => o.id) } } })).count : 0;
+
   // 3. Clients whose last appointment is older than the retention period: personal and health details removed.
   const stale = await db.customer.findMany({
     where: { createdAt: { lt: treatmentCutoff }, bookings: { none: { date: { gte: treatmentCutoff } } }, NOT: { name: "Deleted customer" } },
@@ -45,6 +49,7 @@ export async function GET(req: Request) {
   for (const c of stale) {
     await db.booking.updateMany({ where: { customerId: c.id }, data: { customerNotes: null, internalNotes: null } });
     await db.bookingOrder.updateMany({ where: { customerId: c.id }, data: { contactEmail: null } }).catch(() => null);
+    await db.healthIntake.deleteMany({ where: { customerId: c.id } });
     await db.consentRecord.deleteMany({ where: { customerId: c.id } });
     if (c.email) await db.subscriber.deleteMany({ where: { email: c.email } });
     await db.customer.update({ where: { id: c.id }, data: { name: "Deleted customer", mobile: `deleted-${c.id}`, email: null, notes: null, restrictedAt: now } });
@@ -56,7 +61,7 @@ export async function GET(req: Request) {
   // 5. Unsubscribed newsletter addresses.
   const unsub = await db.subscriber.deleteMany({ where: { isActive: false } });
 
-  const summary = { enquiries: enquiries.count, abandonedNotesCleared: abandoned.count, clientsAnonymised: stale.length, emptyClientsDeleted: orphans.count, unsubscribedRemoved: unsub.count };
+  const summary = { enquiries: enquiries.count, abandonedNotesCleared: abandoned.count, abandonedFormsDeleted: abandonedForms, clientsAnonymised: stale.length, emptyClientsDeleted: orphans.count, unsubscribedRemoved: unsub.count };
   if (Object.values(summary).some(Boolean)) await audit(null, "retention.run", "system", null, `Retention: ${JSON.stringify(summary)}`);
   return NextResponse.json({ ok: true, years, enquiryMonths, abandonedDays, ...summary });
 }

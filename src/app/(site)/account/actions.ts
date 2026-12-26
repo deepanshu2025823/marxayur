@@ -6,11 +6,14 @@ import { db } from "@/lib/db";
 import { clientIp, throttle } from "@/lib/auth";
 import { fd, toActionError, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
-import { BookingError, dateStr, normalizeUkMobile } from "@/lib/booking";
+import { BookingError, dateStr, londonNow, normalizeUkMobile } from "@/lib/booking";
 import { requestCancellation, rescheduleSession, scheduleSession } from "@/lib/orders";
 import { checkCode, customerScope, getCustomer, grantCustomer, issueCode, ownBooking, signOutCustomer } from "@/lib/customer-auth";
 import { emailReady, notifyBooking, notifyDoctor, sendAccountCode } from "@/lib/notify";
 import { syncBookingToGoogle } from "@/lib/gcal";
+import { INTAKE_VERSION, parseIntake } from "@/lib/intake";
+import { saveIntake } from "@/lib/intake-server";
+import { recordConsent } from "@/lib/consent-server";
 
 const err = (e: unknown): ActionState => (e instanceof BookingError ? { ok: false, error: e.message } : toActionError(e));
 const limited = async (key: string, n: number) => !throttle(`${key}:${(await clientIp()) || "anon"}`, n);
@@ -102,6 +105,57 @@ export async function customerCancel(_: ActionState, f: FormData): Promise<Actio
       await notifyBooking(b.id, "booking.cancel_requested", { vars: { reason: reason ?? "—" } });
     });
     return { ok: true, message: "Request sent. We'll email you once it has been reviewed." };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/* ───────── Health form (encrypted; only the client and their practitioner can read it) ───────── */
+async function ownOrder(orderId: number) {
+  const c = await getCustomer();
+  if (!c || !Number.isInteger(orderId)) return null;
+  return db.bookingOrder.findFirst({
+    where: { AND: [{ id: orderId }, customerScope(c), { status: { not: "EXPIRED" } }] },
+    select: { id: true, reference: true, customerId: true, contactEmail: true, bookings: { orderBy: { sessionNo: "asc" }, take: 1, select: { id: true } } },
+  });
+}
+
+export async function saveHealthForm(_: ActionState, f: FormData): Promise<ActionState> {
+  try {
+    if (await limited("intake", 20)) return { ok: false, error: "Too many attempts. Please try again in 10 minutes." };
+    const o = await ownOrder(fd.int(f, "orderId"));
+    if (!o) return NOT_YOURS;
+    const { answers, errors } = parseIntake((k) => fd.str(f, k), (k) => f.getAll(k).map(String), londonNow().date);
+    if (Object.keys(errors).length) return { ok: false, error: "Please check the highlighted questions.", fieldErrors: errors };
+    const had = await db.healthIntake.findUnique({ where: { orderId: o.id }, select: { id: true } });
+    await saveIntake(o.id, o.customerId, answers, INTAKE_VERSION);
+    const bookingId = o.bookings[0]?.id ?? null;
+    await recordConsent(["health"], { customerId: o.customerId, bookingId, email: o.contactEmail });
+    after(async () => {
+      if (bookingId) await db.bookingHistory.create({ data: { bookingId, action: had ? "intake.updated" : "intake.submitted", note: had ? "Health form updated by the client" : "Health form sent by the client", userName: "Customer" } });
+      await audit(null, had ? "intake.update" : "intake.submit", "order", o.id, `Health form ${had ? "updated" : "sent"} for ${o.reference}`);
+    });
+    return { ok: true, message: "Thank you. Your health form has been sent securely." };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/** The client can withdraw their health consent: the form is deleted. */
+export async function deleteHealthForm(_: ActionState, f: FormData): Promise<ActionState> {
+  try {
+    const o = await ownOrder(fd.int(f, "orderId"));
+    if (!o) return NOT_YOURS;
+    const r = await db.healthIntake.deleteMany({ where: { orderId: o.id } });
+    if (r.count) {
+      await db.consentRecord.create({ data: { kind: "health", wording: "Health form deleted by the client (consent withdrawn).", given: false, customerId: o.customerId, bookingId: o.bookings[0]?.id ?? null, email: o.contactEmail } });
+      const bookingId = o.bookings[0]?.id;
+      after(async () => {
+        if (bookingId) await db.bookingHistory.create({ data: { bookingId, action: "intake.deleted", note: "Health form deleted by the client", userName: "Customer" } });
+        await audit(null, "intake.delete", "order", o.id, `Health form deleted by the client for ${o.reference}`);
+      });
+    }
+    return { ok: true, message: "Your health form has been deleted.", redirectTo: "/account/" };
   } catch (e) {
     return err(e);
   }

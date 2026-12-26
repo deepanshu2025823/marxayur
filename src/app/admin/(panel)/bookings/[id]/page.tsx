@@ -16,6 +16,8 @@ import { ModalAction, RescheduleFields } from "@/components/booking/admin";
 import { Icon } from "@/components/ui/Icon";
 import { decrypt } from "@/lib/crypto";
 import { audit } from "@/lib/audit";
+import { intakeStamp, readIntake } from "@/lib/intake-server";
+import { IntakeLocked, IntakeView } from "@/components/booking/IntakeView";
 import {
   assignDoctor,
   cancelSession,
@@ -70,6 +72,9 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
   const customerNotes = showNotes ? decrypt(b.customerNotes) : null;
   const internalNotes = decrypt(b.internalNotes);
   if (showNotes && customerNotes) await audit(user, "booking.view_notes", "booking", b.id, `Viewed customer notes on ${b.reference}`);
+  const intake = showNotes ? await readIntake(b.orderId) : null;
+  const intakeSent = intake ? intake.updatedAt : (await intakeStamp(b.orderId))?.updatedAt ?? null;
+  if (intake) await audit(user, "booking.view_intake", "booking", b.id, `Viewed health form on ${b.reference}`);
 
   const showPay = can(user, "bookings.view_payment") || can(user, "payments.view");
   const full = can(user, "bookings.view");
@@ -359,6 +364,10 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                 </div>
               )}
             </Card>
+          )}
+
+          {b.orderId && (
+            <Card title="Health form">{intake ? <IntakeView answers={intake.answers} updatedAt={intake.updatedAt} /> : <IntakeLocked sentAt={intakeSent} />}</Card>
           )}
 
           {showPay && (

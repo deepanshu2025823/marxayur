@@ -8,6 +8,8 @@ import { Badge, BOOKING_STATUS_TONE, humanize, PAYMENT_STATUS_TONE } from "@/com
 import { Icon } from "@/components/ui/Icon";
 import { decrypt } from "@/lib/crypto";
 import { audit } from "@/lib/audit";
+import { readIntake } from "@/lib/intake-server";
+import { IntakeLocked, IntakeView } from "@/components/booking/IntakeView";
 
 export const metadata: Metadata = { title: "Appointment" };
 
@@ -21,6 +23,8 @@ export default async function DoctorBooking({ params }: PageProps<"/doctor/booki
   const showNotes = can(user, "bookings.view_notes");
   const customerNotes = showNotes ? decrypt(b.customerNotes) : null;
   if (customerNotes) await audit(user, "booking.view_notes", "booking", b.id, `Viewed customer notes on ${b.reference}`);
+  const intake = showNotes ? await readIntake(b.orderId) : null;
+  if (intake) await audit(user, "booking.view_intake", "booking", b.id, `Viewed health form on ${b.reference}`);
   const rows: [string, string, React.ReactNode][] = [
     ["confirmation_number", "Reference", <span key="r" className="font-mono">{b.reference}</span>],
     ["person", "Customer", b.customer.name],
@@ -75,6 +79,12 @@ export default async function DoctorBooking({ params }: PageProps<"/doctor/booki
           <div className="border-t border-line p-5">
             <p className="text-xs uppercase tracking-wide text-muted">Customer notes</p>
             <p className="mt-1 whitespace-pre-line text-sm">{customerNotes || "—"}</p>
+          </div>
+        )}
+        {showNotes && b.orderId && (
+          <div className="border-t border-line p-5">
+            <p className="mb-3 text-xs uppercase tracking-wide text-muted">Health form</p>
+            {intake ? <IntakeView answers={intake.answers} updatedAt={intake.updatedAt} /> : <IntakeLocked sentAt={null} />}
           </div>
         )}
         <p className="flex items-center gap-2 border-t border-line bg-gray-50 px-5 py-3 text-xs text-muted">

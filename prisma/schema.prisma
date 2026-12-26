@@ -698,3 +698,16 @@ model ConsentRecord {
   @@index([bookingId])
   @@index([email])
 }
+
+/// Health intake form the client fills in after booking (UK GDPR Art. 9). One per order; all answers encrypted.
+model HealthIntake {
+  id          Int      @id @default(autoincrement())
+  orderId     Int      @unique
+  customerId  Int
+  data        String   @db.Text // encrypted JSON of the answers
+  formVersion Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([customerId])
+}

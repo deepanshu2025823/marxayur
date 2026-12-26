@@ -25,13 +25,13 @@ export const NOTIFY_EVENTS = [
 ] as const;
 export const CHANNELS = ["EMAIL", "SMS", "WHATSAPP"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "doctor", "session", "status", "price", "total", "refundAmount", "refundMethod", "reason", "code", "notes", "siteName", "statusUrl", "accountUrl"];
+export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "doctor", "session", "status", "price", "total", "refundAmount", "refundMethod", "reason", "code", "notes", "siteName", "statusUrl", "accountUrl", "healthFormUrl"];
 
 const D = (subject: string, body: string, sms: string) => ({ subject, body, sms });
 export const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> = {
   "booking.received": D(
     "We've received your booking – {{reference}}",
-    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p><p><strong>Before your visit:</strong> please <a href=\"{{healthFormUrl}}\">fill in your short health form</a>. It is encrypted and only your practitioner can read it.</p>",
     "Marx Ayur: booking {{reference}} received for {{date}} {{time}} at {{location}}. We'll confirm shortly.",
   ),
   "booking.admin_new": D(
@@ -41,7 +41,7 @@ export const DEFAULTS: Record<string, { subject: string; body: string; sms: stri
   ),
   "booking.confirmed": D(
     "Your appointment is confirmed – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p>",
+    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p><p><strong>Before your visit:</strong> please <a href=\"{{healthFormUrl}}\">fill in your short health form</a>. It is encrypted and only your practitioner can read it.</p>",
     "Marx Ayur: your appointment on {{date}} at {{time}} ({{location}}) is confirmed. Ref {{reference}}.",
   ),
   "booking.rescheduled": D(
@@ -269,6 +269,7 @@ export async function bookingVars(bookingId: number) {
       siteName: general.siteName,
       statusUrl: `${base}/account/?ref=${b.reference}`,
       accountUrl: `${base}/account/?ref=${b.reference}`,
+      healthFormUrl: `${base}/account/health-form/?ref=${b.reference}`,
     } as Record<string, string>,
   };
 }

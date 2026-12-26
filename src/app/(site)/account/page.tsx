@@ -52,6 +52,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
       ])
     : [[], [], await getSetting("booking")];
   const today = londonNow().date;
+  const intakes = new Map((orders.length ? await db.healthIntake.findMany({ where: { orderId: { in: orders.map((o) => o.id) } }, select: { orderId: true, updatedAt: true } }) : []).map((i) => [i.orderId, i.updatedAt]));
   const wanted = ref && orders.some((o) => o.bookings.some((b) => b.reference === ref));
   const list = wanted ? [...orders].sort((a, b) => Number(b.bookings.some((x) => x.reference === ref)) - Number(a.bookings.some((x) => x.reference === ref))) : orders;
 
@@ -134,6 +135,17 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
                         {refunded > 0 && <p className="text-sm text-muted">{money(refunded)} refunded</p>}
                       </div>
                     </header>
+                    {o.status !== "CANCELLED" && (
+                      <div className={cn("flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 text-sm", intakes.has(o.id) ? "bg-brand-50/60" : "bg-gold-50")}>
+                        <p className="flex items-center gap-2">
+                          <Icon name={intakes.has(o.id) ? "verified_user" : "assignment"} className={intakes.has(o.id) ? "text-brand-700" : "text-gold-600"} />
+                          {intakes.has(o.id) ? "Health form sent. Only your practitioner can read it." : "Please fill in your health form before your first visit."}
+                        </p>
+                        <Link href={`/account/health-form/?order=${o.id}`} className={cn("btn min-h-10 px-4 text-sm", intakes.has(o.id) ? "btn-ghost" : "btn-primary")}>
+                          {intakes.has(o.id) ? "View or update" : "Fill in health form"}
+                        </Link>
+                      </div>
+                    )}
                     <ul className="divide-y divide-line">
                       {o.bookings.map((b) => {
                         const date = dateStr(b.date);

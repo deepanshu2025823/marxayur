@@ -246,8 +246,16 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
           <Summary icon="person" label="Name" value={form.name} />
           <Summary icon="payments" label="Total" value={`${gbp(total)}${opts.payOnline || total === 0 ? "" : ", pay at the clinic"}`} />
         </dl>
+        <div className="flex flex-col gap-3 border-t border-line bg-gold-50 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-2 text-sm">
+            <Icon name="assignment" className="text-gold-600" /> Please fill in your short health form before your visit. It is encrypted and only your practitioner can read it.
+          </p>
+          <Link href={`/account/health-form/?ref=${done.reference}`} className="btn btn-primary shrink-0">
+            <Icon name="assignment" /> Fill in health form
+          </Link>
+        </div>
         <div className="flex flex-col gap-3 border-t border-line p-6 sm:flex-row">
-          <Link href={`/account/?ref=${done.reference}`} className="btn btn-primary">
+          <Link href={`/account/?ref=${done.reference}`} className="btn btn-outline">
             <Icon name="manage_search" /> {totalSessions > 1 ? "Schedule my other sessions" : "View my booking"}
           </Link>
           <Link href="/" className="btn btn-outline">
