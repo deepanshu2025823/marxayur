@@ -8,7 +8,7 @@ import { Badge, Card, Field, Input, inputCls, PageHeader, Toggle } from "@/compo
 import { ActionButton, ActionForm, DeleteButton, SubmitButton } from "@/components/admin/client";
 import { OverrideMatrix } from "@/components/booking/PermissionMatrix";
 import { saveUserOverrides } from "../../roles/actions";
-import { deleteUser, forceLogout, saveUser } from "../actions";
+import { deleteUser, forceLogout, resetTwoFactor, saveUser } from "../actions";
 
 export const metadata: Metadata = { title: "User" };
 
@@ -44,6 +44,9 @@ export default async function UserDetail({ params }: PageProps<"/admin/users/[id
             <>
               <ActionButton action={forceLogout} fields={{ id: u.id }} icon="logout" confirm="Sign this user out of all devices?">
                 Sign out everywhere
+              </ActionButton>
+              <ActionButton action={resetTwoFactor} fields={{ id: u.id }} icon="phonelink_lock" confirm={`Reset two-factor sign-in for ${u.name}? Use this if they lost or changed their phone. They will scan a new QR code at their next sign-in.`}>
+                Reset 2FA{u.totpEnabledAt ? "" : " (not set up yet)"}
               </ActionButton>
               {can(actor, "users.delete") && <DeleteButton action={deleteUser} id={u.id} confirm={`Delete ${u.name}? Their assigned bookings will become unassigned.`} />}
             </>

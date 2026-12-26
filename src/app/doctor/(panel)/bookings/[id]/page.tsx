@@ -6,6 +6,8 @@ import { can, getCurrentUser } from "@/lib/auth";
 import { dateStr, fmtLongDate, fmtTime12, money } from "@/lib/booking";
 import { Badge, BOOKING_STATUS_TONE, humanize, PAYMENT_STATUS_TONE } from "@/components/admin/ui";
 import { Icon } from "@/components/ui/Icon";
+import { decrypt } from "@/lib/crypto";
+import { audit } from "@/lib/audit";
 
 export const metadata: Metadata = { title: "Appointment" };
 
@@ -17,6 +19,8 @@ export default async function DoctorBooking({ params }: PageProps<"/doctor/booki
   if (!b) notFound();
   const showPay = can(user, "bookings.view_payment");
   const showNotes = can(user, "bookings.view_notes");
+  const customerNotes = showNotes ? decrypt(b.customerNotes) : null;
+  if (customerNotes) await audit(user, "booking.view_notes", "booking", b.id, `Viewed customer notes on ${b.reference}`);
   const rows: [string, string, React.ReactNode][] = [
     ["confirmation_number", "Reference", <span key="r" className="font-mono">{b.reference}</span>],
     ["person", "Customer", b.customer.name],
@@ -70,7 +74,7 @@ export default async function DoctorBooking({ params }: PageProps<"/doctor/booki
         {showNotes && (
           <div className="border-t border-line p-5">
             <p className="text-xs uppercase tracking-wide text-muted">Customer notes</p>
-            <p className="mt-1 whitespace-pre-line text-sm">{b.customerNotes || "—"}</p>
+            <p className="mt-1 whitespace-pre-line text-sm">{customerNotes || "—"}</p>
           </div>
         )}
         <p className="flex items-center gap-2 border-t border-line bg-gray-50 px-5 py-3 text-xs text-muted">

@@ -9,6 +9,8 @@ import { clientIp, throttle } from "@/lib/auth";
 import { getSetting } from "@/lib/settings";
 import { audit } from "@/lib/audit";
 import { publicUrl } from "@/lib/http";
+import { db } from "@/lib/db";
+import { recordConsent } from "@/lib/consent-server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +27,18 @@ export async function POST(req: Request) {
   }
   if (body.website) return NextResponse.json({ ok: true, reference: "MA-000000" }); // honeypot
   if (body.agree !== true) return NextResponse.json({ error: "Please accept the terms to continue.", fieldErrors: { agree: "Please accept the terms to continue" } }, { status: 422 });
+  // Health details need their own explicit consent (UK GDPR Art. 9), separate from the terms.
+  const hasNotes = typeof body.notes === "string" && body.notes.trim().length > 0;
+  if (hasNotes && body.healthConsent !== true)
+    return NextResponse.json({ error: "Please tick the health information consent, or leave the notes empty.", fieldErrors: { healthConsent: "Please tick this box to send us your notes" } }, { status: 422 });
   try {
     const res = await createOrder(body, { source: "website", idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey.slice(0, 80) : null });
     const { bookingId, orderId } = res;
-    if (!res.duplicate) after(() => audit(null, "booking.create", "booking", bookingId, `Website booking ${res.reference}`));
+    if (!res.duplicate) {
+      after(() => audit(null, "booking.create", "booking", bookingId, `Website booking ${res.reference}`));
+      const bk = await db.booking.findUnique({ where: { id: bookingId }, select: { customerId: true, customer: { select: { email: true } } } });
+      await recordConsent(hasNotes ? ["terms", "health"] : ["terms"], { bookingId, customerId: bk?.customerId, email: typeof body.email === "string" ? body.email : bk?.customer.email });
+    }
     after(async () => {
       for (const id of await expireHolds()) {
         await syncBookingToGoogle(id);

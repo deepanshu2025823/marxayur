@@ -3,7 +3,9 @@
 import crypto from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { createSession, clientIp, hashPassword, invalidateAuthCache, throttle, verifyPassword } from "@/lib/auth";
+import { createPendingLogin, createSession, clientIp, hashPassword, invalidateAuthCache, readPendingLogin, REQUIRE_2FA, throttle, verifyPassword } from "@/lib/auth";
+import { decrypt, encrypt } from "@/lib/crypto";
+import { verifyTotp } from "@/lib/totp";
 import { audit } from "@/lib/audit";
 import { emailLayout, sendMail } from "@/lib/mailer";
 import { siteUrl } from "@/lib/utils";
@@ -23,14 +25,50 @@ export async function loginAction(_: AuthState, fd: FormData): Promise<AuthState
   if (!user || !(await verifyPassword(password, user.passwordHash))) return { error: "Invalid email or password." };
   if (!user.isActive) return { error: "Your account has been deactivated. Contact the administrator." };
 
-  await createSession(user.id, user.sessionVersion);
-  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-  await audit({ id: user.id }, "auth.login", "user", user.id, `${user.email} signed in (${panel})`);
-
-  const isDoctor = user.role.key === "DOCTOR";
   const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
-  if (isDoctor) redirect(safeNext.startsWith("/doctor") ? safeNext : "/doctor/");
+  if (REQUIRE_2FA || user.totpEnabledAt) {
+    // Password is right: now the code from the authenticator app (or set one up on first sign-in).
+    await createPendingLogin({ uid: user.id, sv: user.sessionVersion, next: safeNext, panel });
+    redirect("/admin/login/2fa/");
+  }
+  await finishLogin(user.id, user.sessionVersion, user.email, user.role.key, safeNext, panel);
+  return {};
+}
+
+async function finishLogin(id: number, sv: number, email: string, roleKey: string, safeNext: string, panel: string, how = "password") {
+  await createSession(id, sv);
+  await db.user.update({ where: { id }, data: { lastLoginAt: new Date() } });
+  await audit({ id }, "auth.login", "user", id, `${email} signed in (${panel}, ${how})`);
+  if (roleKey === "DOCTOR") redirect(safeNext.startsWith("/doctor") ? safeNext : "/doctor/");
   redirect(safeNext && safeNext.startsWith("/admin") ? safeNext : "/admin/");
+}
+
+/** Second step: check the 6-digit code. On first sign-in this also saves the new authenticator secret. */
+export async function verifyTwoFactorAction(_: AuthState, fd: FormData): Promise<AuthState> {
+  const pending = await readPendingLogin();
+  if (!pending) return { error: "Your sign-in has expired. Please sign in again." };
+  const code = String(fd.get("code") || "");
+  const ip = (await clientIp()) || "local";
+  if (!throttle(`2fa:${ip}:${pending.uid}`, 6)) return { error: "Too many attempts. Please wait 10 minutes and try again." };
+  const user = await db.user.findUnique({ where: { id: pending.uid }, include: { role: true } });
+  if (!user || !user.isActive || user.sessionVersion !== pending.sv) return { error: "Your sign-in has expired. Please sign in again." };
+  if (user.totpEnabledAt && user.totpSecret) {
+    const secret = decrypt(user.totpSecret);
+    if (!secret || !verifyTotp(secret, code)) {
+      await audit({ id: user.id }, "auth.2fa_failed", "user", user.id, `Wrong two-factor code for ${user.email}`);
+      return { error: "That code is not right. Check the time on your phone and try the newest code." };
+    }
+    await finishLogin(user.id, user.sessionVersion, user.email, user.role.key, pending.next, pending.panel, "password + 2FA");
+    return {};
+  }
+  const secret = decrypt(String(fd.get("setup") || ""));
+  if (!secret || secret === "[could not decrypt]") return { error: "Setup expired. Please reload the page." };
+  if (!verifyTotp(secret, code)) return { error: "That code is not right. Scan the QR code again and enter the newest 6-digit code." };
+  await db.user.update({ where: { id: user.id }, data: { totpSecret: encrypt(secret), totpEnabledAt: new Date() } });
+  invalidateAuthCache(user.id);
+  await audit({ id: user.id }, "auth.2fa_enabled", "user", user.id, `${user.email} turned on two-factor sign-in`);
+  await finishLogin(user.id, user.sessionVersion, user.email, user.role.key, pending.next, pending.panel, "password + 2FA (new)");
+  return {};
 }
 
 export async function forgotPasswordAction(_: AuthState, fd: FormData): Promise<AuthState> {

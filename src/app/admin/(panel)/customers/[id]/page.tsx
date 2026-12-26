@@ -6,8 +6,9 @@ import { can, requireUser } from "@/lib/auth";
 import { bookingScope } from "@/lib/rbac-admin";
 import { dateStr, fmtLongDate, fmtTime12, londonNow, money, toDbDate } from "@/lib/booking";
 import { Badge, BOOKING_STATUS_TONE, Card, Field, humanize, Input, LinkBtn, PageHeader, StatCard, Textarea } from "@/components/admin/ui";
-import { ActionForm, DeleteButton, SubmitButton } from "@/components/admin/client";
-import { deleteCustomer, saveCustomer } from "../actions";
+import { ActionButton, ActionForm, DeleteButton, SubmitButton } from "@/components/admin/client";
+import { deleteCustomer, restrictCustomer, saveCustomer } from "../actions";
+import { decrypt } from "@/lib/crypto";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -57,11 +58,24 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
           c && (
             <>
               {can(user, "bookings.create") && <LinkBtn href="/admin/bookings/new/" icon="event_available" variant="soft">New booking</LinkBtn>}
+              {can(user, "customers.delete") && !c.restrictedAt && (
+                <ActionButton action={restrictCustomer} fields={{ id: c.id }} icon="person_off" confirm="Erasure request (UK GDPR): remove this person from marketing now and lock their treatment records until the legal retention period ends? If they have no bookings they are deleted completely.">
+                  Erasure request
+                </ActionButton>
+              )}
               {can(user, "customers.delete") && <DeleteButton action={deleteCustomer} id={c.id} confirm="Delete this customer? Customers with bookings cannot be deleted." />}
             </>
           )
         }
       />
+      {c?.restrictedAt && (
+        <p className="mb-6 flex items-start gap-2 rounded-2xl bg-red-50 p-4 text-sm text-red-800 ring-1 ring-red-100">
+          <span className="mi text-lg" aria-hidden>lock</span>
+          <span>
+            <strong>Restricted since {c.restrictedAt.toISOString().slice(0, 10)}:</strong> this person asked for their data to be erased. Their records are kept only for legal / insurance reasons. Do not use them for marketing or anything else.
+          </span>
+        </p>
+      )}
       {c && (
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatCard label="Bookings" value={bookings.length} icon="event_note" tone="blue" />
@@ -86,7 +100,7 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
                   <Input name="email" type="email" defaultValue={c?.email ?? ""} />
                 </Field>
                 <Field label="Administrative notes" name="notes" hint="Do not record sensitive health information here.">
-                  <Textarea name="notes" defaultValue={c?.notes ?? ""} rows={5} />
+                  <Textarea name="notes" defaultValue={decrypt(c?.notes) ?? ""} rows={5} />
                 </Field>
                 {editable && <SubmitButton>{isNew ? "Create customer" : "Save changes"}</SubmitButton>}
               </fieldset>

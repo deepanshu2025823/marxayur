@@ -6,6 +6,7 @@ import { db } from "./db";
 import { getSetting } from "./settings";
 import { pence, stripe, stripeReady } from "./stripe";
 import { assertSlotAvailable, BookingError, dateStr, hoursUntil, isDateStr, isGender, londonNow, LOCKED_TX, lockLocation, money, normalizeUkMobile, SCHEDULED, toDbDate, type Gender } from "./booking";
+import { encrypt } from "./crypto";
 
 /*
  * An order is what the customer buys: one or more sessions of a treatment. Each session is a Booking.
@@ -225,8 +226,8 @@ export async function createOrder(
           price: sessionValue(order),
           status,
           paymentStatus: payOnline ? "PENDING" : q.total === 0 ? "PAID" : "UNPAID",
-          customerNotes: [existing && online && existing.name.toLowerCase() !== input.name.toLowerCase() ? `Booked by: ${input.name}` : "", input.notes || ""].filter(Boolean).join("\n") || null,
-          internalNotes: ctx.internalNotes || null,
+          customerNotes: encrypt([existing && online && existing.name.toLowerCase() !== input.name.toLowerCase() ? `Booked by: ${input.name}` : "", input.notes || ""].filter(Boolean).join("\n") || null),
+          internalNotes: encrypt(ctx.internalNotes || null),
           source: ctx.source,
           createdById: ctx.user?.id ?? null,
           history: { create: { action: "created", toValue: status, note: `Booking created via ${ctx.source}${payOnline ? " (waiting for online payment)" : ""}`, userId: ctx.user?.id ?? null, userName: ctx.user?.name ?? "Customer" } },

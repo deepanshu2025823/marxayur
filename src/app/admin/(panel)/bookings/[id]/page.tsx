@@ -14,6 +14,8 @@ import { Badge, BOOKING_STATUS_TONE, Card, Field, humanize, inputCls, PageHeader
 import { ActionForm, DeleteButton, SubmitButton } from "@/components/admin/client";
 import { ModalAction, RescheduleFields } from "@/components/booking/admin";
 import { Icon } from "@/components/ui/Icon";
+import { decrypt } from "@/lib/crypto";
+import { audit } from "@/lib/audit";
 import {
   assignDoctor,
   cancelSession,
@@ -63,9 +65,13 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
     },
   });
   if (!b) notFound();
+  // Customer notes can hold health details: decrypted only for people allowed to read them, and every view is logged.
+  const showNotes = can(user, "bookings.view_notes");
+  const customerNotes = showNotes ? decrypt(b.customerNotes) : null;
+  const internalNotes = decrypt(b.internalNotes);
+  if (showNotes && customerNotes) await audit(user, "booking.view_notes", "booking", b.id, `Viewed customer notes on ${b.reference}`);
 
   const showPay = can(user, "bookings.view_payment") || can(user, "payments.view");
-  const showNotes = can(user, "bookings.view_notes") || can(user, "bookings.view");
   const full = can(user, "bookings.view");
   const open = SCHEDULED.includes(b.status) && b.order?.status !== "PENDING_PAYMENT";
   const anytime = can(user, "bookings.reschedule_anytime");
@@ -302,17 +308,23 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
             </Card>
           </div>
 
-          {showNotes && (
+          {(showNotes || can(user, "bookings.edit") || can(user, "bookings.view")) && (
             <Card title="Notes">
               {can(user, "bookings.edit") ? (
                 <ActionForm action={updateBookingDetails} className="space-y-4">
                   <input type="hidden" name="id" value={b.id} />
                   <div className="grid gap-4 md:grid-cols-2">
-                    <Field label="Customer notes" name="customerNotes">
-                      <textarea name="customerNotes" id="customerNotes" rows={3} defaultValue={b.customerNotes ?? ""} className={inputCls} />
-                    </Field>
-                    <Field label="Internal notes (staff only)" name="internalNotes">
-                      <textarea name="internalNotes" id="internalNotes" rows={3} defaultValue={b.internalNotes ?? ""} className={inputCls} />
+                    {showNotes ? (
+                      <Field label="Customer notes (may include health details)" name="customerNotes">
+                        <textarea name="customerNotes" id="customerNotes" rows={3} defaultValue={customerNotes ?? ""} className={inputCls} />
+                      </Field>
+                    ) : (
+                      <p className="flex items-start gap-2 rounded-xl bg-gray-50 p-3 text-sm text-muted">
+                        <Icon name="lock" className="text-base" /> Customer notes are only visible to the treating practitioner and people allowed to see health details.
+                      </p>
+                    )}
+                    <Field label="Internal notes (staff only)" name="internalNotes" hint="Do not record health details here.">
+                      <textarea name="internalNotes" id="internalNotes" rows={3} defaultValue={internalNotes ?? ""} className={inputCls} />
                     </Field>
                     <Field label="Service" name="serviceId">
                       <select name="serviceId" id="serviceId" defaultValue={b.serviceId ?? ""} className={inputCls}>
@@ -334,12 +346,14 @@ export default async function BookingDetail({ params }: PageProps<"/admin/bookin
                 </ActionForm>
               ) : (
                 <div className="space-y-3 text-sm">
-                  <p>
-                    <span className="font-semibold">Customer notes:</span> {b.customerNotes || "—"}
-                  </p>
+                  {showNotes && (
+                    <p>
+                      <span className="font-semibold">Customer notes:</span> {customerNotes || "—"}
+                    </p>
+                  )}
                   {full && (
                     <p>
-                      <span className="font-semibold">Internal notes:</span> {b.internalNotes || "—"}
+                      <span className="font-semibold">Internal notes:</span> {internalNotes || "—"}
                     </p>
                   )}
                 </div>

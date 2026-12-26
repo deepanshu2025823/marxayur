@@ -6,6 +6,8 @@ import { bookingScope } from "@/lib/rbac-admin";
 import { robotoScope } from "@/lib/fonts";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { getSetting } from "@/lib/settings";
+import { IdleGuard } from "@/components/admin/IdleGuard";
+import { IDLE_MINUTES } from "@/lib/idle";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Marx Ayur Admin" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
 
   return (
     <div className={robotoScope}>
+      <IdleGuard minutes={IDLE_MINUTES} loginPath="/admin/login/" />
       <AdminShell
         nav={nav}
         bottom={bottom}

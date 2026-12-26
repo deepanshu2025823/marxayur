@@ -94,6 +94,17 @@ export const forceLogout = guarded("users.edit", async (actor, f) => {
   return { ok: true, message: "All sessions signed out" };
 });
 
+/** For a lost or new phone: the person sets up two-factor again on their next sign-in. */
+export const resetTwoFactor = guarded("users.edit", async (actor, f) => {
+  const id = fd.int(f, "id");
+  const t = await db.user.findUniqueOrThrow({ where: { id }, include: { role: true } });
+  if (id !== actor.id) assertCanManage(actor, { roleKey: t.role.key, roleLevel: t.role.level });
+  await db.user.update({ where: { id }, data: { totpSecret: null, totpEnabledAt: null, sessionVersion: { increment: 1 } } });
+  await audit(actor, "user.2fa_reset", "user", id, `Reset two-factor sign-in for ${t.email}`);
+  invalidateAuthCache();
+  return { ok: true, message: "Two-factor reset. They will set it up again at their next sign-in." };
+});
+
 export const deleteUser = guarded("users.delete", async (actor, f) => {
   const id = fd.int(f, "id");
   if (id === actor.id) return { ok: false, error: "You cannot delete your own account." };

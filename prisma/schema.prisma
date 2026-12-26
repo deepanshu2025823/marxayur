@@ -79,6 +79,8 @@ model User {
   isActive         Boolean          @default(true)
   sessionVersion   Int              @default(1) // bump to invalidate sessions / reload perms
   lastLoginAt      DateTime?
+  totpSecret       String?          @db.VarChar(255) // encrypted; set once 2FA is turned on
+  totpEnabledAt    DateTime?
   resetToken       String?          @db.VarChar(191)
   resetTokenExpiry DateTime?
   locationId       Int?
@@ -447,15 +449,16 @@ model BlockedSlot {
 }
 
 model Customer {
-  id        Int            @id @default(autoincrement())
-  name      String         @db.VarChar(160)
-  mobile    String         @unique @db.VarChar(40)
-  email     String?        @db.VarChar(191)
-  notes     String?        @db.Text
-  bookings  Booking[]
-  orders    BookingOrder[]
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  id           Int            @id @default(autoincrement())
+  name         String         @db.VarChar(160)
+  mobile       String         @unique @db.VarChar(40)
+  email        String?        @db.VarChar(191)
+  notes        String?        @db.Text
+  restrictedAt DateTime? // erasure requested: kept only for legal / insurance reasons, not used for anything else
+  bookings     Booking[]
+  orders       BookingOrder[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   @@index([name])
   @@index([email])
@@ -676,4 +679,22 @@ model NotificationLog {
   createdAt DateTime @default(now())
 
   @@index([bookingId])
+}
+
+/// Proof of consent: who agreed, to what wording, when (UK GDPR Art. 7 / Art. 9).
+model ConsentRecord {
+  id         Int      @id @default(autoincrement())
+  kind       String   @db.VarChar(30) // terms | health | marketing
+  wording    String   @db.Text
+  given      Boolean  @default(true)
+  customerId Int?
+  bookingId  Int?
+  email      String?  @db.VarChar(191)
+  ip         String?  @db.VarChar(64)
+  userAgent  String?  @db.VarChar(255)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+  @@index([bookingId])
+  @@index([email])
 }

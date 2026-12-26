@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
-import { forgotPasswordAction, loginAction, resetPasswordAction, type AuthState } from "@/app/admin/login/actions";
+import { forgotPasswordAction, loginAction, resetPasswordAction, verifyTwoFactorAction, type AuthState } from "@/app/admin/login/actions";
 
 const fieldCls =
   "peer block h-12 w-full rounded-xl border border-line bg-white pl-11 pr-4 text-[15px] text-ink outline-none transition placeholder:text-gray-400 hover:border-gray-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-red-400 aria-[invalid=true]:focus:ring-red-100";
@@ -208,6 +208,34 @@ export function ResetForm({ token }: { token: string }) {
       </Field>
       <div className="pt-2">
         <Submit icon="check">Update password</Submit>
+      </div>
+    </form>
+  );
+}
+
+export function TwoFactorForm({ setup }: { setup?: string }) {
+  const [state, action] = useActionState(verifyTwoFactorAction, {});
+  return (
+    <form action={action} className="space-y-5">
+      {setup && <input type="hidden" name="setup" value={setup} />}
+      <Alert state={state} />
+      <Field id="code" label="6-digit code from your authenticator app" icon="pin">
+        <input
+          id="code"
+          name="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9 ]{6,7}"
+          maxLength={7}
+          required
+          autoFocus
+          aria-invalid={state.error ? true : undefined}
+          className={cn(fieldCls, "tracking-[0.4em]")}
+          placeholder="123456"
+        />
+      </Field>
+      <div className="pt-3">
+        <Submit icon="verified_user">{setup ? "Turn on & sign in" : "Verify & sign in"}</Submit>
       </div>
     </form>
   );

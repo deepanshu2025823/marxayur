@@ -24,6 +24,7 @@ import {
 import { notifyBooking, notifyDoctor, notifyPaid, notifyRefund, STATUS_EVENT } from "@/lib/notify";
 import { removeGoogleEvent, syncBookingToGoogle } from "@/lib/gcal";
 import { after } from "next/server";
+import { encrypt } from "@/lib/crypto";
 
 async function scopedBooking(user: SessionUser, id: number, extra: Prisma.BookingInclude = {}) {
   const b = await db.booking.findFirst({ where: { AND: [{ id }, bookingScope(user)] }, include: { customer: true, ...extra } });
@@ -321,10 +322,9 @@ export async function updateBookingDetails(_: ActionState, f: FormData): Promise
     const user = await assertPermission("bookings.edit");
     const id = fd.int(f, "id");
     const b = await scopedBooking(user, id);
-    const data: Prisma.BookingUpdateInput = {
-      internalNotes: fd.opt(f, "internalNotes"),
-      customerNotes: fd.opt(f, "customerNotes"),
-    };
+    const data: Prisma.BookingUpdateInput = { internalNotes: encrypt(fd.opt(f, "internalNotes")) };
+    // Customer notes can hold health details: only people allowed to read them can change them.
+    if (f.has("customerNotes") && can(user, "bookings.view_notes")) data.customerNotes = encrypt(fd.opt(f, "customerNotes"));
     const order = b.orderId ? await db.bookingOrder.findUnique({ where: { id: b.orderId }, include: { _count: { select: { bookings: true } } } }) : null;
     // Treatment and price belong to the whole order, so they can only change on a single unpaid session.
     const open = !order || (order.status === "ACTIVE" && sessionsTotal(order) === 1 && b.paymentStatus === "UNPAID");

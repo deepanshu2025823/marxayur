@@ -31,18 +31,18 @@ const D = (subject: string, body: string, sms: string) => ({ subject, body, sms 
 export const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> = {
   "booking.received": D(
     "We've received your booking – {{reference}}",
-    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p>",
-    "Marx Ayur: booking {{reference}} received for {{service}} on {{date}} {{time}} at {{location}}. We'll confirm shortly.",
+    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p>",
+    "Marx Ayur: booking {{reference}} received for {{date}} {{time}} at {{location}}. We'll confirm shortly.",
   ),
   "booking.admin_new": D(
-    "New booking {{reference}} – {{service}} ({{location}})",
-    "<p>A new booking has been placed.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Treatment:</strong> {{service}}</li><li><strong>Sessions:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Total:</strong> {{total}}</li><li><strong>Notes:</strong> {{notes}}</li></ul>",
-    "New booking {{reference}}: {{name}}, {{service}}, {{date}} {{time}} ({{location}})",
+    "New booking {{reference}} ({{location}})",
+    "<p>A new booking has been placed.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Sessions:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Total:</strong> {{total}}</li></ul>",
+    "New booking {{reference}}: {{name}}, {{date}} {{time}} ({{location}})",
   ),
   "booking.confirmed": D(
     "Your appointment is confirmed – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} (session {{session}})</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p>",
-    "Marx Ayur: your {{service}} on {{date}} at {{time}} ({{location}}) is confirmed. Ref {{reference}}.",
+    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p>",
+    "Marx Ayur: your appointment on {{date}} at {{time}} ({{location}}) is confirmed. Ref {{reference}}.",
   ),
   "booking.rescheduled": D(
     "Your appointment has been rescheduled – {{reference}}",
@@ -51,42 +51,42 @@ export const DEFAULTS: Record<string, { subject: string; body: string; sms: stri
   ),
   "booking.cancelled": D(
     "Your appointment has been cancelled – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment for {{service}} on {{date}} at {{time}} has been cancelled.</p><p>We'd love to see you again — book any time online or call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>Your appointment on {{date}} at {{time}} has been cancelled.</p><p>We'd love to see you again — book any time online or call {{locationPhone}}.</p>",
     "Marx Ayur: booking {{reference}} on {{date}} {{time}} has been cancelled.",
   ),
   "booking.completed": D(
     "Thank you for visiting Marx Ayur",
-    "<p>Dear {{name}},</p><p>Thank you for visiting Marx Ayur for your {{service}}. We hope you feel refreshed. Remember to follow the diet and lifestyle guidance shared by your practitioner.</p>",
+    "<p>Dear {{name}},</p><p>Thank you for visiting Marx Ayur. We hope you feel refreshed. Remember to follow the diet and lifestyle guidance shared by your practitioner.</p>",
     "Thank you for visiting Marx Ayur, {{name}}. We hope to see you again soon!",
   ),
   "booking.reminder": D(
     "Reminder: your appointment on {{date}}",
-    "<p>Dear {{name}},</p><p>This is a reminder of your appointment for <strong>{{service}}</strong> on <strong>{{date}} at {{time}}</strong> at {{location}}, {{locationAddress}}.</p><p>Need to change it? Call {{locationPhone}} at least 24 hours in advance.</p>",
-    "Reminder: {{service}} at Marx Ayur {{location}} on {{date}} {{time}}. Ref {{reference}}.",
+    "<p>Dear {{name}},</p><p>This is a reminder of your appointment on <strong>{{date}} at {{time}}</strong> at {{location}}, {{locationAddress}}.</p><p>Need to change it? Call {{locationPhone}} at least 24 hours in advance.</p>",
+    "Reminder: your appointment at Marx Ayur {{location}} on {{date}} {{time}}. Ref {{reference}}.",
   ),
   "booking.cancel_requested": D(
     "We've received your cancellation request – {{reference}}",
-    "<p>Dear {{name}},</p><p>We've received the request to cancel your {{service}} session on <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>Our team will review it and email you. Your appointment stays booked until then.</p>",
+    "<p>Dear {{name}},</p><p>We've received the request to cancel your session on <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>Our team will review it and email you. Your appointment stays booked until then.</p>",
     "Marx Ayur: we've received the request to cancel booking {{reference}} on {{date}} {{time}}. We'll confirm shortly.",
   ),
   "booking.cancel_rejected": D(
     "Your appointment is still booked – {{reference}}",
-    "<p>Dear {{name}},</p><p>We couldn't approve the cancellation of your {{service}} session on <strong>{{date}} at {{time}}</strong>, so your appointment is still booked.</p><p>{{reason}}</p><p>Questions? Call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>We couldn't approve the cancellation of your session on <strong>{{date}} at {{time}}</strong>, so your appointment is still booked.</p><p>{{reason}}</p><p>Questions? Call {{locationPhone}}.</p>",
     "Marx Ayur: the cancellation of booking {{reference}} was not approved. Your appointment on {{date}} {{time}} is still booked. Questions? Call {{locationPhone}}.",
   ),
   "booking.admin_cancel": D(
     "Cancellation to approve: {{reference}} – {{name}}",
-    "<p>A cancellation request is waiting for approval.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Session:</strong> {{service}}, {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reason:</strong> {{reason}}</li></ul><p>Open Cancellations in the admin panel to approve or decline it.</p>",
+    "<p>A cancellation request is waiting for approval.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Session:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reason:</strong> {{reason}}</li></ul><p>Open Cancellations in the admin panel to approve or decline it.</p>",
     "Cancellation to approve: {{reference}}, {{name}}, {{date}} {{time}} ({{location}})",
   ),
   "package.cancelled": D(
     "Your booking has been cancelled – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your {{service}} booking at {{location}} has been cancelled, including every session that was still to come.</p><p>Questions? Call {{locationPhone}}.</p>",
-    "Marx Ayur: your {{service}} booking {{reference}} and its remaining sessions have been cancelled.",
+    "<p>Dear {{name}},</p><p>Your booking at {{location}} has been cancelled, including every session that was still to come.</p><p>Questions? Call {{locationPhone}}.</p>",
+    "Marx Ayur: your booking {{reference}} and its remaining sessions have been cancelled.",
   ),
   "refund.issued": D(
     "Your refund of {{refundAmount}} – {{reference}}",
-    "<p>Dear {{name}},</p><p>We've issued a refund of <strong>{{refundAmount}}</strong> for your {{service}} booking.</p><p>{{refundMethod}}</p>",
+    "<p>Dear {{name}},</p><p>We've issued a refund of <strong>{{refundAmount}}</strong> for your booking.</p><p>{{refundMethod}}</p>",
     "Marx Ayur: a refund of {{refundAmount}} has been issued for booking {{reference}}. {{refundMethod}}",
   ),
   "account.code": D(
@@ -95,24 +95,24 @@ export const DEFAULTS: Record<string, { subject: string; body: string; sms: stri
     "Your Marx Ayur sign-in code is {{code}}.",
   ),
   "doctor.new": D(
-    "New appointment: {{date}} at {{time}} – {{service}}",
-    "<p>Dear {{doctor}},</p><p>You have a new appointment.</p><ul><li><strong>Client:</strong> {{name}}</li><li><strong>Treatment:</strong> {{service}} (session {{session}})</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reference:</strong> {{reference}}</li></ul><p>It is already in your Doctor Panel calendar.</p>",
-    "New appointment: {{name}}, {{service}}, {{date}} {{time}} at {{location}}.",
+    "New appointment: {{date}} at {{time}}",
+    "<p>Dear {{doctor}},</p><p>You have a new appointment.</p><ul><li><strong>Client:</strong> {{name}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reference:</strong> {{reference}}</li></ul><p>It is already in your Doctor Panel calendar.</p>",
+    "New appointment: {{name}}, {{date}} {{time}} at {{location}}.",
   ),
   "doctor.rescheduled": D(
     "Appointment moved: now {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>Your appointment with {{name}} ({{service}}, {{reference}}) has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p>",
-    "Appointment moved: {{name}}, {{service}}, now {{date}} {{time}} at {{location}}.",
+    "<p>Dear {{doctor}},</p><p>Your appointment with {{name}} ({{reference}}) has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p>",
+    "Appointment moved: {{name}}, now {{date}} {{time}} at {{location}}.",
   ),
   "doctor.cancel_requested": D(
     "Cancellation requested: {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>{{name}} has asked to cancel the {{service}} session on <strong>{{date}} at {{time}}</strong> ({{reference}}). It stays in your calendar until the request is approved.</p>",
-    "Cancellation requested: {{name}}, {{service}}, {{date}} {{time}}. Waiting for approval.",
+    "<p>Dear {{doctor}},</p><p>{{name}} has asked to cancel the session on <strong>{{date}} at {{time}}</strong> ({{reference}}). It stays in your calendar until the request is approved.</p>",
+    "Cancellation requested: {{name}}, {{date}} {{time}}. Waiting for approval.",
   ),
   "doctor.cancelled": D(
     "Appointment cancelled: {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>The {{service}} session with {{name}} on <strong>{{date}} at {{time}}</strong> ({{reference}}) is no longer in your calendar.</p>",
-    "Appointment cancelled: {{name}}, {{service}}, {{date}} {{time}}.",
+    "<p>Dear {{doctor}},</p><p>The session with {{name}} on <strong>{{date}} at {{time}}</strong> ({{reference}}) is no longer in your calendar.</p>",
+    "Appointment cancelled: {{name}}, {{date}} {{time}}.",
   ),
 };
 
@@ -250,7 +250,7 @@ export async function bookingVars(bookingId: number) {
       customerName: b.customer.name,
       firstName: b.customer.name.trim().split(/\s+/)[0] || "",
       reference: b.reference,
-      service: b.serviceName,
+      service: "appointment", // treatment names never go in emails / SMS (health confidentiality)
       date: fmtLongDate(dateStr(b.date)),
       time: fmtTime12(b.time),
       location: b.location.name,
@@ -265,7 +265,7 @@ export async function bookingVars(bookingId: number) {
       refundMethod: "",
       reason: "",
       code: "",
-      notes: b.customerNotes || "—",
+      notes: "(see the admin panel)", // notes may hold health details: never sent by email / SMS
       siteName: general.siteName,
       statusUrl: `${base}/account/?ref=${b.reference}`,
       accountUrl: `${base}/account/?ref=${b.reference}`,

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
+import { CONSENT } from "@/lib/consent";
 
 type Loc = { id: number; slug: string; name: string; shortName: string; address: string; hoursText: string | null; landline: string | null; mobile: string | null };
 type Svc = {
@@ -78,7 +79,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
   const finalDoctor = doctorId ?? (time ? pick.doctorId : null);
   const doctor = doctors.find((d) => d.id === finalDoctor) ?? null;
 
-  const [form, setForm] = useState({ name: "", mobile: "", email: "", notes: "", agree: false, website: "" });
+  const [form, setForm] = useState({ name: "", mobile: "", email: "", notes: "", agree: false, healthConsent: false, website: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState("");
@@ -160,6 +161,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
     if (!/^(?:(?:\+44|0044|44)0?|0)7\d{9}$/.test(m)) e.mobile = "Enter a valid UK mobile, e.g. 07123 456789";
     if ((opts?.settings.requireEmail || form.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = "Enter a valid email address";
     if (!form.agree) e.agree = "Please accept the terms to continue";
+    if (form.notes.trim() && !form.healthConsent) e.healthConsent = "Please tick this box to send us your notes, or leave the notes empty";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -622,6 +624,16 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                     className="block w-full rounded-xl border border-line px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100"
                     placeholder="Anything we should know before your visit?"
                   />
+                  <p className="mt-1.5 text-xs text-muted">Only your practitioner can read these notes. They are stored encrypted.</p>
+                  {form.notes.trim() && (
+                    <label className="mt-3 flex items-start gap-3 rounded-xl border border-gold-200 bg-gold-50/60 p-3 text-sm">
+                      <input type="checkbox" checked={form.healthConsent} onChange={(e) => setForm({ ...form, healthConsent: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand-600)]" />
+                      <span>
+                        {CONSENT.health}
+                        {errors.healthConsent && <span className="mt-1 block font-medium text-red-600">{errors.healthConsent}</span>}
+                      </span>
+                    </label>
+                  )}
                 </div>
                 <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} aria-hidden />
                 <div className="rounded-xl bg-sand/60 p-4 text-sm sm:col-span-2">

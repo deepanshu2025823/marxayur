@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { can, getCurrentUser } from "@/lib/auth";
 import { Icon } from "@/components/ui/Icon";
 import { robotoScope } from "@/lib/fonts";
+import { IdleGuard } from "@/components/admin/IdleGuard";
+import { IDLE_MINUTES } from "@/lib/idle";
 
 export const metadata: Metadata = { title: { default: "Doctor Panel", template: "%s · Doctor Panel" }, robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -14,6 +16,7 @@ export default async function DoctorLayout({ children }: LayoutProps<"/doctor">)
   if (!can(user, "bookings.view_own")) redirect(user.roleKey === "DOCTOR" ? "/doctor/login/" : "/admin/");
   return (
     <div className={`${robotoScope} min-h-dvh bg-[#f3f6f4]`}>
+      <IdleGuard minutes={IDLE_MINUTES} loginPath="/doctor/login/" />
       <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4">
           <Link href="/doctor/" aria-label="Marx Ayur — Doctor Panel home" className="flex items-center gap-3">

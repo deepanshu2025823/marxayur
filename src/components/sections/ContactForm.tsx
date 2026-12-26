@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
@@ -60,6 +61,10 @@ export function ContactForm({ successMessage, source = "contact" }: { successMes
         <textarea id="cf-message" name="message" rows={5} required className={cn(field, err("message") && "border-red-400")} aria-invalid={!!err("message")} />
         {err("message") && <p className="mt-1 text-xs text-red-600">{err("message")}</p>}
       </div>
+      <p className="text-xs leading-relaxed text-muted">
+        We use your details only to reply to your enquiry. Please don&apos;t include medical details here; your practitioner will go through them with you. See our{" "}
+        <Link href="/privacy-policy/" className="font-semibold text-brand-700 underline">Privacy Policy</Link>.
+      </p>
       <Submit />
     </form>
   );

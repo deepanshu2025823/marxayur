@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { csvResponse, dateStr } from "@/lib/booking";
 import { bookingWhere } from "../query";
+import { decrypt } from "@/lib/crypto";
 
 export async function GET(req: Request) {
   try {
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
       take: 20000,
     });
     const showPay = can(user, "bookings.view_payment") || can(user, "payments.view");
-    const showNotes = can(user, "bookings.view_notes") || can(user, "bookings.view");
+    const showNotes = can(user, "bookings.view_notes");
     const head = ["Reference", "Date", "Time", "Status", "Customer", "Mobile", "Email", "Service", "Duration (min)", "Clinic", "Doctor", "Source", "Created"];
     if (showPay) head.push("Price", "Payment status");
     if (showNotes) head.push("Customer notes");
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
       ...rows.map((b) => {
         const r: (string | number | null)[] = [b.reference, dateStr(b.date), b.time, b.status, b.customer.name, b.customer.mobile, b.order?.contactEmail || b.customer.email, b.serviceName, b.durationMin, b.location.name, b.practitioner?.name ?? "", b.source, b.createdAt.toISOString()];
         if (showPay) r.push(b.price != null ? Number(b.price).toFixed(2) : "", b.paymentStatus);
-        if (showNotes) r.push(b.customerNotes);
+        if (showNotes) r.push(decrypt(b.customerNotes));
         return r;
       }),
     ]);

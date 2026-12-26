@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { cn, waHref } from "@/lib/utils";
 import { subscribe, type PublicState } from "@/app/(site)/actions";
+import { CONSENT } from "@/lib/consent";
 
 /* Newsletter form (footer) */
 export function NewsletterForm() {
@@ -16,6 +18,13 @@ export function NewsletterForm() {
         <input id="nl-email" name="email" type="email" required placeholder="Your email address" className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-white placeholder:text-brand-200 outline-none" />
         <NlBtn />
       </div>
+      <label className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-brand-100">
+        <input type="checkbox" name="consent" required className="mt-0.5 size-4 shrink-0 accent-[var(--color-gold-500)]" />
+        <span>
+          {CONSENT.marketing}{" "}
+          <Link href="/privacy-policy/" className="underline hover:text-white">Privacy Policy</Link>
+        </span>
+      </label>
       {state.message && <p className="mt-2 text-sm text-gold-300" role="status">{state.message}</p>}
       {state.error && <p className="mt-2 text-sm text-red-300" role="alert">{state.error}</p>}
     </form>

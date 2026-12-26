@@ -6,9 +6,13 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import { ALL_PERMISSIONS } from "./permissions";
+import { SEEN_COOKIE, seenIsFresh, signSeen } from "./idle";
 
 export const SESSION_COOKIE = "ma_session";
-const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+const MAX_AGE = 60 * 60 * 12; // 12 hours at most; ends sooner after IDLE_MINUTES without activity
+export const MFA_COOKIE = "ma_mfa";
+/** Two-factor sign-in for every staff account (set REQUIRE_2FA=0 only in an emergency). */
+export const REQUIRE_2FA = process.env.REQUIRE_2FA !== "0";
 
 function secret() {
   const s = process.env.AUTH_SECRET;
@@ -24,7 +28,7 @@ export async function verifyPassword(pw: string, hash: string) {
 }
 
 export async function createSession(userId: number, sessionVersion: number) {
-  const token = await new SignJWT({ uid: userId, sv: sessionVersion })
+  const token = await new SignJWT({ uid: userId, sv: sessionVersion, mfa: true })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
@@ -37,11 +41,33 @@ export async function createSession(userId: number, sessionVersion: number) {
     path: "/",
     maxAge: MAX_AGE,
   });
+  jar.set(SEEN_COOKIE, signSeen(token), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: MAX_AGE });
+  jar.delete(MFA_COOKIE);
 }
 
 export async function destroySession() {
   const jar = await cookies();
   jar.delete(SESSION_COOKIE);
+  jar.delete(SEEN_COOKIE);
+  jar.delete(MFA_COOKIE);
+}
+
+/* Step between password and two-factor code: a short-lived cookie that is not a session. */
+export type PendingLogin = { uid: number; sv: number; next: string; panel: string };
+export async function createPendingLogin(p: PendingLogin) {
+  const token = await new SignJWT({ ...p, purpose: "mfa" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("10m").sign(secret());
+  (await cookies()).set(MFA_COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
+}
+export async function readPendingLogin(): Promise<PendingLogin | null> {
+  const token = (await cookies()).get(MFA_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, secret());
+    if (payload.purpose !== "mfa" || typeof payload.uid !== "number") return null;
+    return { uid: payload.uid, sv: Number(payload.sv), next: String(payload.next || ""), panel: String(payload.panel || "admin") };
+  } catch {
+    return null;
+  }
 }
 
 export type SessionUser = {
@@ -80,13 +106,15 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  let payload: { uid?: number; sv?: number };
+  let payload: { uid?: number; sv?: number; mfa?: boolean };
   try {
-    ({ payload } = (await jwtVerify(token, secret())) as { payload: { uid?: number; sv?: number } });
+    ({ payload } = (await jwtVerify(token, secret())) as { payload: { uid?: number; sv?: number; mfa?: boolean } });
   } catch {
     return null;
   }
   if (!payload.uid) return null;
+  if (REQUIRE_2FA && payload.mfa !== true) return null; // signed in before two-factor was required
+  if (!seenIsFresh(jar.get(SEEN_COOKIE)?.value, token)) return null; // idle for too long
   const hit = AUTH_CACHE.get(payload.uid);
   if (hit && hit.sv === payload.sv && hit.exp > Date.now()) return hit.user;
   const user = await db.user.findUnique({

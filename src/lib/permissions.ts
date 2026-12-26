@@ -24,7 +24,7 @@ export const ACTION_LABELS: Record<string, string> = {
   export: "Export / Download",
   send: "Send",
   view_payment: "See payment info",
-  view_notes: "See customer notes",
+  view_notes: "See customer notes (health details)",
 };
 
 export const MODULES: ModuleDef[] = [
@@ -82,7 +82,7 @@ export const DEFAULT_ROLES: { key: string; name: string; level: number; descript
     name: "Admin",
     level: 80,
     description: "Runs bookings for every branch. Cannot manage users, permissions or whole packages.",
-    perms: all.filter((k) => k !== "bookings.view_own" && k !== "bookings.request_cancel" && k !== "bookings.delete" && !k.startsWith("users.") && !k.startsWith("roles.")),
+    perms: all.filter((k) => k !== "bookings.view_own" && k !== "bookings.request_cancel" && k !== "bookings.delete" && k !== "bookings.view_notes" && !k.startsWith("users.") && !k.startsWith("roles.")),
   },
   {
     key: "RECEPTIONIST",
@@ -92,7 +92,7 @@ export const DEFAULT_ROLES: { key: string; name: string; level: number; descript
     perms: [
       "dashboard.view",
       "bookings.view", "bookings.create", "bookings.edit", "bookings.confirm", "bookings.reschedule", "bookings.request_cancel",
-      "bookings.update_status", "bookings.assign_doctor", "bookings.view_payment", "bookings.view_notes",
+      "bookings.update_status", "bookings.assign_doctor", "bookings.view_payment",
       "calendar.view",
       "customers.view", "customers.create", "customers.edit",
       "payments.view", "payments.create",
@@ -111,8 +111,8 @@ export const DEFAULT_ROLES: { key: string; name: string; level: number; descript
     key: "DOCTOR",
     name: "Doctor",
     level: 20,
-    description: "Read-only access to own assigned bookings (Doctor Panel).",
-    perms: ["bookings.view_own"],
+    description: "Read-only access to own assigned bookings (Doctor Panel), including the client's health notes.",
+    perms: ["bookings.view_own", "bookings.view_notes"],
   },
 ];
 

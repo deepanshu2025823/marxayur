@@ -7,6 +7,7 @@ import { emailLayout, sendMail } from "@/lib/mailer";
 import { getSetting } from "@/lib/settings";
 import { getLocations } from "@/lib/cms";
 import { waHref } from "@/lib/utils";
+import { recordConsent } from "@/lib/consent-server";
 
 export type PublicState = { ok?: boolean; error?: string; message?: string; fieldErrors?: Record<string, string>; whatsapp?: string };
 
@@ -83,6 +84,9 @@ export async function subscribe(_: PublicState, fd: FormData): Promise<PublicSta
   if (!z.string().email().safeParse(email).success) return { error: "Please enter a valid email address." };
   const ip = (await clientIp()) || "anon";
   if (!throttle(`sub:${ip}`, 5)) return { error: "Too many attempts." };
+  // Marketing needs its own un-ticked opt-in (UK GDPR / PECR); the wording agreed to is stored.
+  if (fd.get("consent") !== "on") return { error: "Please tick the box to agree to receive our emails." };
   await db.subscriber.upsert({ where: { email }, update: { isActive: true }, create: { email } });
+  await recordConsent(["marketing"], { email });
   return { ok: true, message: "Thanks for subscribing!" };
 }

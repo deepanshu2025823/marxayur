@@ -227,16 +227,10 @@ export async function syncBookingToGoogle(bookingId: number): Promise<"skipped" 
     const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
     const event = {
       id,
-      summary: `${b.serviceName} – ${b.customer.name}`,
+      // Google is an outside service: no treatment name, client details or notes go to it (UK GDPR Art. 9).
+      summary: `Marx Ayur booking ${b.reference}`,
       location: `${b.location.name}, ${b.location.address}`,
-      description: [
-        `Marx Ayur booking ${b.reference} (${b.status.replace(/_/g, " ").toLowerCase()})`,
-        `Customer: ${b.customer.name}`,
-        `Mobile: ${b.customer.mobile}`,
-        b.customer.email ? `Email: ${b.customer.email}` : "",
-        b.customerNotes ? `Notes: ${b.customerNotes}` : "",
-        base ? `Manage: ${base}/admin/bookings/${b.id}/` : "",
-      ]
+      description: [`Booking ${b.reference} (${b.status.replace(/_/g, " ").toLowerCase()})`, "Open the Marx Ayur admin panel for details.", base ? `${base}/admin/bookings/${b.id}/` : ""]
         .filter(Boolean)
         .join("\n"),
       start: { dateTime: wall(date, start), timeZone: TZ },
