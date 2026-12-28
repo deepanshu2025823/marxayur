@@ -65,6 +65,7 @@ export type BookingSettings = {
   requireEmail: boolean;
   maxSessions: number; // most sessions a customer can buy at once
   changeCutoffHours: number; // customers and receptionists can reschedule / cancel up to this many hours before
+  gapAfterMinutes: number; // break kept free after every treatment (clean-up, room reset) before the next can start
   timezone: string;
   intro: string;
   successMessage: string;
@@ -156,6 +157,7 @@ export const DEFAULTS = {
     requireEmail: true,
     maxSessions: 10,
     changeCutoffHours: 24,
+    gapAfterMinutes: 30,
     timezone: "Europe/London",
     intro: "Choose your clinic, treatment, practitioner and a convenient time.",
     successMessage: "Thank you for booking with Marx Ayur. Your appointment details are below.",

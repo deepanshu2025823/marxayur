@@ -22,7 +22,7 @@ export const saveSetting = guarded(["settings.manage", "seo.edit"], async (user,
     if (bad.length) return { ok: false, error: `Invalid email: ${bad.join(", ")}` };
   }
   if (key === "general" && value.email && !EMAIL.test(String(value.email))) return { ok: false, error: "Public email is invalid." };
-  if (key === "booking" && ((value.advanceDays as number) < 1 || (value.minNoticeHours as number) < 0)) return { ok: false, error: "Booking window values are invalid." };
+  if (key === "booking" && ((value.advanceDays as number) < 1 || (value.minNoticeHours as number) < 0 || !((value.gapAfterMinutes as number) >= 0 && (value.gapAfterMinutes as number) <= 240))) return { ok: false, error: "Booking window values are invalid." };
   if (key === "seo.global" && !String(value.titleTemplate).includes("%s")) return { ok: false, error: "Title template must contain %s." };
   const before = await db.setting.findUnique({ where: { key } });
   await db.setting.upsert({ where: { key }, update: { value: value as Prisma.InputJsonValue }, create: { key, value: value as Prisma.InputJsonValue } });

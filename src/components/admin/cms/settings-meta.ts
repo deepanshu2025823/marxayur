@@ -41,6 +41,7 @@ export const SETTINGS_META: Record<string, Record<string, FieldMeta>> = {
     requireEmail: { label: "Email is required", hint: "Confirmations and the customer account use this email." },
     maxSessions: { type: "number", label: "Most sessions per booking" },
     changeCutoffHours: { type: "number", label: "Change / cancel cut-off (hours)", hint: "Customers and receptionists can reschedule or request a cancellation up to this many hours before a session." },
+    gapAfterMinutes: { type: "number", label: "Gap after every treatment (minutes)", hint: "Kept free after each appointment before the next one can start, for the same room and practitioner. 0 = no gap." },
     timezone: { label: "Timezone" },
     intro: { type: "textarea", label: "Booking page intro", wide: true },
     successMessage: { type: "textarea", label: "Success message", wide: true },

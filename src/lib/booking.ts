@@ -139,6 +139,10 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
   const close = tmin(rules.closeTime);
   const step = Math.max(10, rules.slotMinutes);
   const dur = Math.max(step, opts.durationMin ?? step);
+  // "30 mins gap after every treatment": every appointment, existing and new,
+  // keeps the room and the practitioner for its own length plus this gap.
+  const gapRaw = Number(cfg.gapAfterMinutes);
+  const gap = Number.isFinite(gapRaw) ? Math.min(240, Math.max(0, Math.round(gapRaw))) : 30;
   const minStart = date === now.date && !opts.ignoreWindow ? now.minutes + cfg.minNoticeHours * 60 : -1;
   const here = existing.filter((b) => b.locationId === locationId);
   const wd = String(weekdayOf(date));
@@ -147,8 +151,8 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
       const own = ((d.weekHours as WeekHours | null) ?? {})[wd];
       const hours = own === null ? null : { from: own ? tmin(own.open) : open, to: own ? tmin(own.close) : close };
       const busy = [
-        ...existing.filter((b) => b.practitionerId === d.id).map((b) => ({ from: tmin(b.time), to: tmin(b.time) + b.durationMin })),
-        ...blocked.filter((b) => b.teamMemberId === d.id).map((b) => ({ from: b.startTime ? tmin(b.startTime) : 0, to: b.endTime ? tmin(b.endTime) : 1440 })),
+        ...existing.filter((b) => b.practitionerId === d.id).map((b) => ({ from: tmin(b.time), to: tmin(b.time) + b.durationMin + gap, appt: true })),
+        ...blocked.filter((b) => b.teamMemberId === d.id).map((b) => ({ from: b.startTime ? tmin(b.startTime) : 0, to: b.endTime ? tmin(b.endTime) : 1440, appt: false })),
       ];
       return { id: d.id, hours, busy };
     })
@@ -157,11 +161,17 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
   const slots: Slot[] = [];
   for (let t = open; t + dur <= close; t += step) {
     const end = t + dur;
+    // The new appointment needs its gap too before anyone else's starts (not
+    // before closing time: the gap is between treatments, not at day's end).
+    const held = end + gap;
     const isBlocked = clinicBlocks.some((b) => b.startTime && b.endTime && tmin(b.startTime) < end && tmin(b.endTime) > t);
     const overlapping =
-      here.filter((b) => tmin(b.time) < end && tmin(b.time) + b.durationMin > t).length + external.filter((x) => x.start < end && x.end > t).length;
+      here.filter((b) => tmin(b.time) < held && tmin(b.time) + b.durationMin + gap > t).length +
+      external.filter((x) => x.start < held && x.end + gap > t).length;
     const remaining = Math.max(0, rules.capacity - overlapping);
-    const free = roster.filter((d) => d.hours && d.hours.from <= t && d.hours.to >= end && !d.busy.some((x) => x.from < end && x.to > t)).map((d) => d.id);
+    const free = roster
+      .filter((d) => d.hours && d.hours.from <= t && d.hours.to >= end && !d.busy.some((x) => x.from < (x.appt ? held : end) && x.to > t))
+      .map((d) => d.id);
     let reason: Slot["reason"];
     if (isBlocked) reason = "blocked";
     else if (date === now.date && !opts.ignoreWindow && t <= now.minutes) reason = "past";
