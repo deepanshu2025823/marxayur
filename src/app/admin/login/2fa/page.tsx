@@ -31,11 +31,11 @@ export default async function TwoFactorPage() {
       </AuthShell>
     );
 
-  // First sign-in since two-factor became required: set it up now.
+  // Only reached when REQUIRE_2FA=1 makes two-factor compulsory: set it up now.
   const secret = newTotpSecret();
   const qr = await QRCode.toDataURL(otpauthUrl(secret, user.email), { margin: 1, width: 220 });
   return (
-    <AuthShell panel={panel} icon="verified_user" title="Turn on two-factor sign-in" subtitle="Required for every staff account, to keep client health records safe." footer={back}>
+    <AuthShell panel={panel} icon="verified_user" title="Turn on two-factor sign-in" subtitle="Adds a code from your phone to every sign-in, to keep client health records safe." footer={back}>
       <ol className="mb-6 space-y-3 text-sm text-ink">
         <li>
           <span className="font-semibold">1.</span> Install <span className="font-semibold">Google Authenticator</span> or <span className="font-semibold">Microsoft Authenticator</span> on your phone.

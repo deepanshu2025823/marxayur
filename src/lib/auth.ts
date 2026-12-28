@@ -11,8 +11,12 @@ import { SEEN_COOKIE, seenIsFresh, signSeen } from "./idle";
 export const SESSION_COOKIE = "ma_session";
 const MAX_AGE = 60 * 60 * 12; // 12 hours at most; ends sooner after IDLE_MINUTES without activity
 export const MFA_COOKIE = "ma_mfa";
-/** Two-factor sign-in for every staff account (set REQUIRE_2FA=0 only in an emergency). */
-export const REQUIRE_2FA = process.env.REQUIRE_2FA !== "0";
+/**
+ * Two-factor sign-in is opt-in: each staff member turns it on from My profile,
+ * and only then is the code asked for at sign-in. REQUIRE_2FA=1 makes it
+ * compulsory for every staff account again (set up on first sign-in).
+ */
+export const REQUIRE_2FA = process.env.REQUIRE_2FA === "1";
 
 function secret() {
   const s = process.env.AUTH_SECRET;

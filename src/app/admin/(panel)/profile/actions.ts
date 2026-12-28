@@ -7,6 +7,9 @@ import { db } from "@/lib/db";
 import { createSession, getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { fd, toActionError, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
+import { revalidatePath } from "next/cache";
+import { decrypt, encrypt } from "@/lib/crypto";
+import { verifyTotp } from "@/lib/totp";
 
 export async function updateProfile(_: ActionState, f: FormData): Promise<ActionState> {
   try {
@@ -42,6 +45,44 @@ export async function changePassword(_: ActionState, f: FormData): Promise<Actio
     await audit(user, "profile.password", "user", user.id, "Changed own password");
     invalidateAuthCache();
     return { ok: true, message: "Password changed. Other devices have been signed out." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Turn on two-factor sign-in from My profile: the user scans the QR code and proves it with one code. */
+export async function enableTwoFactor(_: ActionState, f: FormData): Promise<ActionState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: "Not signed in" };
+    const row = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { totpEnabledAt: true, email: true } });
+    if (row.totpEnabledAt) return { ok: true, message: "Two-factor sign-in is already on." };
+    const secret = decrypt(String(f.get("setup") || ""));
+    if (!secret || secret === "[could not decrypt]") return { ok: false, error: "Setup expired. Please reload the page and scan the new QR code." };
+    if (!verifyTotp(secret, String(f.get("code") || ""))) return { ok: false, error: "That code is not right. Scan the QR code again and enter the newest 6-digit code.", fieldErrors: { code: "Incorrect" } };
+    await db.user.update({ where: { id: user.id }, data: { totpSecret: encrypt(secret), totpEnabledAt: new Date() } });
+    invalidateAuthCache(user.id);
+    await audit(user, "auth.2fa_enabled", "user", user.id, `${row.email} turned on two-factor sign-in`);
+    revalidatePath("/admin/profile/");
+    return { ok: true, message: "Two-factor sign-in is on. You will be asked for a code from your app at every sign-in." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Turn it off again: needs the account password, so a left-open session can't quietly remove it. */
+export async function disableTwoFactor(_: ActionState, f: FormData): Promise<ActionState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: "Not signed in" };
+    const row = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { passwordHash: true, email: true, totpEnabledAt: true } });
+    if (!row.totpEnabledAt) return { ok: true, message: "Two-factor sign-in is already off." };
+    if (!(await verifyPassword(String(f.get("current") || ""), row.passwordHash))) return { ok: false, error: "Password is incorrect.", fieldErrors: { current: "Incorrect" } };
+    await db.user.update({ where: { id: user.id }, data: { totpSecret: null, totpEnabledAt: null } });
+    invalidateAuthCache(user.id);
+    await audit(user, "auth.2fa_disabled", "user", user.id, `${row.email} turned off two-factor sign-in`);
+    revalidatePath("/admin/profile/");
+    return { ok: true, message: "Two-factor sign-in is off." };
   } catch (e) {
     return toActionError(e);
   }
