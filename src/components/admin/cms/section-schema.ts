@@ -60,7 +60,7 @@ export const COMMON_FIELDS: BField[] = [BG, ANCHOR];
 
 export const SECTION_FIELDS: Record<SectionType, BField[]> = {
   hero: [
-    { k: "variant", label: "Layout", type: "select", options: optE("split", "center", "image-bg", "page") },
+    { k: "variant", label: "Layout", type: "select", options: optE("cover", "split", "center", "image-bg", "page") },
     eyebrow,
     { k: "title", label: "Title (H1)", wide: true },
     { k: "subtitle", label: "Subtitle", wide: true },

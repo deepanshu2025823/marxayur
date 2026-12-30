@@ -68,7 +68,7 @@ export function Header({
 
   return (
     <>
-      <header className={cn("sticky top-0 z-50 transition-all duration-300", scrolled ? "bg-maroon-800/95 shadow-[0_4px_24px_-12px_rgb(0_0_0/0.35)] backdrop-blur-md" : "bg-maroon-800")}>
+      <header className={cn("sticky top-0 z-50 transition-all duration-300", scrolled ? "bg-cream/95 shadow-[0_4px_24px_-12px_rgb(44_35_24/0.25)] backdrop-blur-md" : "bg-cream")}>
         <div className={cn("container-x flex items-center gap-4 transition-[height] duration-300", scrolled ? "h-[4.5rem] lg:h-20" : "h-20 lg:h-24")}>
           <Link href="/" className="group flex shrink-0 items-center rounded-full" aria-label={`${siteName} – Home`}>
             <Image
@@ -90,7 +90,7 @@ export function Header({
                 <div key={item.id} className="group relative">
                   <Link
                     href={item.href}
-                    className={cn("flex items-center gap-0.5 whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-semibold transition hover:bg-white/10 hover:text-white", active(item.href) ? "text-white" : "text-white/85")}
+                    className={cn("flex items-center gap-0.5 whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-medium transition hover:text-brand-600", active(item.href) ? "text-brand-600" : "text-ink/80")}
                   >
                     {item.label}
                     <Icon name="expand_more" className="text-lg transition group-hover:rotate-180" />
@@ -118,7 +118,7 @@ export function Header({
                   key={item.id}
                   href={item.href}
                   aria-current={active(item.href) ? "page" : undefined}
-                  className={cn("whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-semibold transition hover:bg-white/10 hover:text-white", active(item.href) ? "bg-white/15 text-white" : "text-white/85")}
+                  className={cn("whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-medium transition hover:text-brand-600", active(item.href) ? "text-brand-600" : "text-ink/80")}
                 >
                   {item.label}
                 </Link>
@@ -128,9 +128,10 @@ export function Header({
 
           <div className="ml-auto flex items-center gap-2 lg:ml-2">
             {/* Consultation phones */}
-            <div className="group relative hidden 2xl:block">
-              <button className="flex items-center gap-2 whitespace-nowrap rounded-full border border-white/40 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10">
-                <Icon name="call" /> {consultTitle}
+            <div className="group relative hidden xl:block">
+              <button className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-soft transition hover:border-brand-600 hover:text-brand-600">
+                <Icon name="call" className="text-brand-600" /> {consultTitle}
+                <Icon name="expand_more" className="text-lg transition group-hover:rotate-180" />
               </button>
               <div className="invisible absolute right-0 top-full w-72 translate-y-2 pt-3 opacity-0 transition-all group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                 <ul className="rounded-2xl border border-line bg-white p-2 shadow-lift">
@@ -148,13 +149,13 @@ export function Header({
                 </ul>
               </div>
             </div>
-            <Link href={cta.href} className="btn hidden !min-h-10 whitespace-nowrap bg-brand-600 !px-5 text-white shadow-soft hover:bg-brand-700 sm:inline-flex">
+            <Link href={cta.href} className="btn hidden !min-h-10 whitespace-nowrap !rounded-[10px] bg-brand-600 !px-5 text-white shadow-soft hover:bg-brand-700 sm:inline-flex">
               <Icon name="event_available" /> {cta.label}
             </Link>
-            <a href={telHref(branches[0]?.landline || branches[0]?.mobile)} className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 lg:hidden" aria-label="Call us">
+            <a href={telHref(branches[0]?.landline || branches[0]?.mobile)} className="grid size-11 place-items-center rounded-full bg-white text-brand-600 shadow-soft ring-1 ring-line lg:hidden" aria-label="Call us">
               <Icon name="call" />
             </a>
-            <button ref={menuBtn} onClick={() => setOpen(true)} className="grid size-11 place-items-center rounded-full text-white hover:bg-white/10 lg:hidden" aria-label="Open menu" aria-expanded={open}>
+            <button ref={menuBtn} onClick={() => setOpen(true)} className="grid size-11 place-items-center rounded-full text-ink hover:bg-black/5 lg:hidden" aria-label="Open menu" aria-expanded={open}>
               <Icon name="menu" className="text-[26px]" />
             </button>
           </div>

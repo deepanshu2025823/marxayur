@@ -42,7 +42,7 @@ type Base = { id: string; anchor?: string; bg?: Bg; hidden?: boolean };
 
 export type HeroSection = Base & {
   type: "hero";
-  variant?: "split" | "center" | "image-bg" | "page"; // "page" = inner-page banner
+  variant?: "cover" | "split" | "center" | "image-bg" | "page"; // "cover" = full-width photo with cream fade (home), "page" = inner-page banner
   eyebrow?: string;
   title: string;
   subtitle?: string;

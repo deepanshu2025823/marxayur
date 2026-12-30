@@ -86,6 +86,44 @@ export function Hero({ s, ctx }: { s: HeroSection; ctx: Ctx }) {
   const T = ctx.isFirst ? "h1" : "h2";
   const variant = s.variant || "page";
 
+  if (variant === "cover" && s.image) {
+    // Full-width photo with a cream fade from the left (the old marxayur.com hero).
+    const [lead, rest] = s.title.includes(" & ") ? [s.title.split(" & ")[0] + " &", s.title.split(" & ").slice(1).join(" & ")] : [s.title, ""];
+    return (
+      <section id={s.anchor} className="relative isolate flex min-h-[calc(100svh-8rem)] items-center overflow-hidden bg-cream lg:min-h-[calc(100svh-8.25rem)]">
+        <Image src={s.image} alt={s.imageAlt || ""} fill priority fetchPriority="high" sizes="100vw" quality={78} className="-z-20 object-cover object-[70%_center] lg:object-right" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(240_237_230/0.94)_0%,rgb(240_237_230/0.8)_60%,rgb(240_237_230/0.35)_100%)] lg:bg-[linear-gradient(to_right,rgb(240_237_230/0.92)_0%,rgb(240_237_230/0.75)_40%,rgb(240_237_230/0.25)_65%,rgb(240_237_230/0)_100%)]" />
+        <div className="container-x w-full py-14 sm:py-20 lg:py-24">
+          <div className="max-w-[40rem] animate-fade-up">
+            {s.eyebrow && (
+              <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-[rgb(214_232_216/0.85)] px-4 py-2 text-[13px] font-medium text-[#3a6b40] backdrop-blur-sm sm:mb-7">
+                <Icon name="eco" className="text-base" />
+                {s.eyebrow}
+              </p>
+            )}
+            <T className="font-display text-[3.25rem] font-bold leading-[1.05] text-ink sm:text-7xl lg:text-[5.5rem]">
+              {lead}
+              {rest && (
+                <>
+                  <br />
+                  <span className="text-brand-600">{rest}</span>
+                </>
+              )}
+            </T>
+            {s.subtitle && <p className="mt-5 text-lg font-semibold text-brand-800">{s.subtitle}</p>}
+            {s.text && <Html html={s.text} className="mt-6 max-w-[30rem] text-[15px] font-light leading-[1.75] text-muted sm:text-[17px]" />}
+            <Buttons
+              buttons={s.buttons}
+              className="mt-9 gap-4 [&_.btn]:min-h-[3.25rem] [&_.btn]:rounded-[10px] [&_.btn]:px-8 [&_.btn]:text-[15px] [&_.btn]:hover:-translate-y-0.5 [&_.btn-outline]:border-2 [&_.btn-outline]:text-brand-600"
+            />
+            {s.showAddresses && <AddressChips />}
+            {s.showPhones && <Phones kind={s.showPhones} />}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (variant === "split") {
     return (
       <section id={s.anchor} className="relative overflow-hidden bg-gradient-to-br from-grass-50 via-grass-100 to-grass-200 [&_.btn-outline]:bg-white/90 [&_.btn-outline:hover]:bg-brand-700 [&_.btn-outline:hover]:text-white">
