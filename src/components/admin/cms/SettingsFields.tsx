@@ -50,6 +50,11 @@ export function SettingsFields({ settingKey, value, defaults }: { settingKey: st
             return (
               <div key={path} className={cls}>
                 <ImageField name={path} label={label} hint={m.hint} defaultValue={String(v ?? "")} folder="brand" />
+                {m.download && (
+                  <a href={m.download.href} download className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-800">
+                    {m.download.label}
+                  </a>
+                )}
               </div>
             );
           if (m.type === "color")

@@ -80,6 +80,13 @@ export async function quote(
   return { ...base, discount: round2(subtotal - total), freeSessions: p.type === "FREE_SESSION" ? p.freeSessions : 0, total, promo: { id: p.id, code: p.code, label: promoLabel(p) } };
 }
 
+/** Last moment a package session can take place: the end of the day, validityMonths after the first session. */
+export function packageExpiry(firstDate: string, months: number) {
+  const d = new Date(`${firstDate}T23:59:59.000Z`);
+  d.setUTCMonth(d.getUTCMonth() + Math.max(1, months));
+  return d;
+}
+
 /* ───────── Create ───────── */
 
 export const bookingInput = z.object({
@@ -92,6 +99,8 @@ export const bookingInput = z.object({
   sessions: z.coerce.number().int().min(1).max(50).default(1),
   practitionerId: z.coerce.number().int().positive().nullish(),
   promoCode: z.string().trim().max(40).nullish(),
+  /** A package plan: fixes the treatment, the number of sessions and the price. */
+  packageId: z.coerce.number().int().positive().nullish(),
   date: z.string().refine(isDateStr, "Choose a date"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Choose a time"),
   notes: z.string().trim().max(2000).optional(),
@@ -126,7 +135,14 @@ export async function createOrder(
   if (!mobile) throw new BookingError("Enter a valid UK mobile number (e.g. 07123 456789)");
   const email = input.email || null;
   if (cfg.requireEmail && !email && online) throw new BookingError("Email is required");
-  if (online && input.sessions > cfg.maxSessions) throw new BookingError(`You can book up to ${cfg.maxSessions} sessions at once.`);
+  const pkg = input.packageId ? await db.packagePlan.findFirst({ where: { id: input.packageId, isActive: true } }) : null;
+  if (input.packageId && !pkg) throw new BookingError("This package is no longer available. Please choose again.");
+  if (pkg && pkg.serviceId !== input.serviceId) throw new BookingError("This package is for a different treatment. Please choose again.");
+  if (pkg) {
+    input.sessions = pkg.sessions;
+    input.promoCode = null; // package prices are already discounted
+  }
+  if (online && !pkg && input.sessions > cfg.maxSessions) throw new BookingError(`You can book up to ${cfg.maxSessions} sessions at once.`);
 
   if (ctx.idempotencyKey) {
     const hit = recentKeys.get(ctx.idempotencyKey);
@@ -142,7 +158,14 @@ export async function createOrder(
   ]);
   if (!service || (!service.isBookable && online)) throw new BookingError("This treatment is not available for online booking");
   if (!location) throw new BookingError("Selected clinic is not available");
-  const unit = !online && ctx.unitPrice != null ? ctx.unitPrice : service.price != null ? Number(service.price) : null;
+  if (online && !location.bookingEnabled) throw new BookingError(location.bookingNote || "This clinic is not taking online bookings at the moment. Please choose another clinic or call us.");
+  const unit = pkg
+    ? round2(Number(pkg.price) / pkg.sessions)
+    : !online && ctx.unitPrice != null
+      ? ctx.unitPrice
+      : service.price != null
+        ? Number(service.price)
+        : null;
   if (unit == null) throw new BookingError(online ? "This treatment is not available for online booking yet" : "Enter the price per session: this treatment has no price set.");
 
   // Same person, slot and treatment within 10 minutes = a double click, not a second booking.
@@ -175,7 +198,9 @@ export async function createOrder(
       const practitionerId = input.practitionerId ?? slot.doctorIds[0] ?? null;
       // Locks the code so its limits hold even when two customers use it at the same moment.
       if (input.promoCode) await tx.$queryRaw`SELECT id FROM PromoCode WHERE code = ${input.promoCode.toUpperCase()} FOR UPDATE`;
-      const q = await quote(tx, { serviceId: service.id, unit, sessions: input.sessions, promoCode: input.promoCode, customer: { mobile, email } });
+      const q0 = await quote(tx, { serviceId: service.id, unit, sessions: input.sessions, promoCode: input.promoCode, customer: { mobile, email } });
+      // A package costs exactly its price (unit × sessions can be a penny out after rounding).
+      const q = pkg ? { ...q0, subtotal: Number(pkg.price), total: Number(pkg.price) } : q0;
 
       // A website visitor hasn't proved the number is theirs, so they never change an existing customer's details.
       const existing = await tx.customer.findUnique({ where: { mobile } });
@@ -205,6 +230,9 @@ export async function createOrder(
           total: q.total,
           promoId: q.promo?.id ?? null,
           promoCode: q.promo?.code ?? null,
+          packageId: pkg?.id ?? null,
+          packageName: pkg?.name ?? null,
+          expiresAt: pkg ? packageExpiry(input.date, pkg.validityMonths) : null,
           status: payOnline ? "PENDING_PAYMENT" : "ACTIVE",
           holdUntil,
         },
@@ -267,6 +295,7 @@ export async function scheduleSession(orderId: number, slot: { date: string; tim
     async (tx) => {
       const o = await lockOrder(tx, orderId);
       if (sessionsLeft(o) < 1) throw new BookingError("There are no sessions left to schedule on this booking.");
+      if (o.expiresAt && toDbDate(slot.date) > o.expiresAt) throw new BookingError(`This package can be used until ${dateStr(o.expiresAt)}. Choose an earlier date, or contact the clinic.`);
       await lockLocation(tx, o.locationId);
       const last = o.bookings[o.bookings.length - 1];
       const duration = last?.durationMin ?? 60;

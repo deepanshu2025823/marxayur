@@ -124,8 +124,9 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
   const fullDay = clinicBlocks.find((b) => !b.startTime);
   if (fullDay) return { open: false, slots: [], closedReason: fullDay.reason || "Unavailable on this day" };
 
-  // Who could take this appointment?
-  const needsDoctor = !!(opts.practitionerId || opts.gender);
+  // Who could take this appointment? A clinic with bookable practitioners always needs
+  // one of them free ("only three doctors work on any day; rooms are never short").
+  const needsDoctor = !!(opts.practitionerId || opts.gender) || team.length > 0;
   const doctors = team.filter((d) => (!opts.practitionerId || d.id === opts.practitionerId) && (!opts.gender || d.gender === opts.gender));
   if (needsDoctor && !doctors.length) {
     return { open: false, slots: [], closedReason: opts.practitionerId ? "This practitioner is not available for this booking" : `No ${opts.gender === "MALE" ? "male" : "female"} practitioner is available at this clinic` };
@@ -143,6 +144,13 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
   // keeps the room and the practitioner for its own length plus this gap.
   const gapRaw = Number(cfg.gapAfterMinutes);
   const gap = Number.isFinite(gapRaw) ? Math.min(240, Math.max(0, Math.round(gapRaw))) : 30;
+  // Day rules from Settings → Booking: lunch break, and how late a long or any treatment may start.
+  const hm = (v: unknown) => (typeof v === "string" && /^\d{2}:\d{2}$/.test(v.trim()) ? tmin(v.trim()) : null);
+  const lunchFrom = hm(cfg.lunchStart);
+  const lunchTo = hm(cfg.lunchEnd);
+  const longLast = hm(cfg.longLastStart);
+  const anyLast = hm(cfg.lastStart);
+  const shortMax = Math.max(0, Number(cfg.shortMaxMinutes) || 30);
   const minStart = date === now.date && !opts.ignoreWindow ? now.minutes + cfg.minNoticeHours * 60 : -1;
   const here = existing.filter((b) => b.locationId === locationId);
   const wd = String(weekdayOf(date));
@@ -161,6 +169,10 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
   const slots: Slot[] = [];
   for (let t = open; t + dur <= close; t += step) {
     const end = t + dur;
+    // Never offered: running into lunch, or starting too late for its length.
+    if (lunchFrom != null && lunchTo != null && lunchTo > lunchFrom && t < lunchTo && end > lunchFrom) continue;
+    if (anyLast != null && t > anyLast) continue;
+    if (longLast != null && dur > shortMax && t > longLast) continue;
     // The new appointment needs its gap too before anyone else's starts (not
     // before closing time: the gap is between treatments, not at day's end).
     const held = end + gap;

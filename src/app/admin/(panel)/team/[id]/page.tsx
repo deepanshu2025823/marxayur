@@ -47,7 +47,7 @@ export default async function Page({ params }: IdProps) {
               </Field>
             </div>
           </Card>
-          <Card title="Bookings" subtitle="Used by online booking and the booking calendar.">
+          <Card title="Working days, hours & bookings" subtitle="Untick a day for a regular day off; set times if they start late or leave early. Used by online booking and the calendar.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Male or female" name="gender" hint="Male customers are booked with male practitioners, female customers with female practitioners.">
                 <Select name="gender" defaultValue={r?.gender ?? ""}>
@@ -62,7 +62,7 @@ export default async function Page({ params }: IdProps) {
               <Toggle name="isBookable" label="Takes bookings" hint="Also needs “Show on website”." defaultChecked={r?.isBookable ?? true} />
             </div>
             <PractitionerHours value={(r?.weekHours as Hours) ?? null} />
-            <p className="mt-3 text-xs text-muted">For holidays and single days off, use Hours &amp; Availability → Block dates / times.</p>
+            <p className="mt-3 text-xs text-muted">For leave and single days off, use Hours, Leave &amp; Blocks → Block dates / times.</p>
           </Card>
           <Card title="Credentials">
             <div className="grid gap-5 sm:grid-cols-2">

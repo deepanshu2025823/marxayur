@@ -32,6 +32,8 @@ const schema = z.object({
   lng: z.number().min(-180).max(180).nullable(),
   facilities: z.array(z.string()),
   isActive: z.boolean(),
+  bookingEnabled: z.boolean(),
+  bookingNote: o(500),
 });
 
 /** Accept either a full <iframe …src="…"> snippet or a bare URL; store the URL. */
@@ -67,6 +69,8 @@ export const saveLocation = guarded(["locations.create", "locations.edit"], asyn
     lng: fd.num(f, "lng"),
     facilities: fd.json(f, "facilities", []),
     isActive: fd.bool(f, "isActive"),
+    bookingEnabled: fd.bool(f, "bookingEnabled"),
+    bookingNote: fd.opt(f, "bookingNote"),
   });
   if (data.mapEmbed && !/^https:\/\/(www\.)?google\.[a-z.]+\/maps/.test(data.mapEmbed)) return { ok: false, error: "Map embed must be a Google Maps embed URL.", fieldErrors: { mapEmbed: "Invalid" } };
   if (data.gcalIcalUrl && !/^(https|webcal):\/\/calendar\.google\.com\/calendar\/ical\//i.test(data.gcalIcalUrl))
@@ -110,6 +114,15 @@ export const toggleLocation = guarded("locations.edit", async (user, f) => {
   await audit(user, "location.toggle", "location", id, `${r.isActive ? "Deactivated" : "Activated"} ${r.name}`);
   purgeCms();
   return { ok: true, message: r.isActive ? "Deactivated" : "Activated" };
+});
+
+export const toggleLocationBooking = guarded("locations.edit", async (user, f) => {
+  const id = fd.int(f, "id");
+  const r = await db.location.findUniqueOrThrow({ where: { id } });
+  await db.location.update({ where: { id }, data: { bookingEnabled: !r.bookingEnabled } });
+  await audit(user, "location.booking", "location", id, `${r.bookingEnabled ? "Closed" : "Opened"} online booking for ${r.name}`);
+  purgeCms();
+  return { ok: true, message: r.bookingEnabled ? "Online booking turned off" : "Online booking turned on" };
 });
 
 export const testLocationCalendar = guarded("locations.edit", async (_user, f) => {

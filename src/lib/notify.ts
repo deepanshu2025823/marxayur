@@ -1,7 +1,8 @@
 import "server-only";
 import { db } from "./db";
 import { getSetting, type NotificationSettings } from "./settings";
-import { emailLayout, renderTemplate, sendMail } from "./mailer";
+import { emailLayout, renderTemplate, sendMail, senderAddress } from "./mailer";
+import { addToCalendarHtml, buildIcs, type CalEvent } from "./ics";
 import { fmtLongDate, fmtTime12, dateStr } from "./booking";
 
 export const NOTIFY_EVENTS = [
@@ -25,33 +26,33 @@ export const NOTIFY_EVENTS = [
 ] as const;
 export const CHANNELS = ["EMAIL", "SMS", "WHATSAPP"] as const;
 export type Channel = (typeof CHANNELS)[number];
-export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "date", "time", "location", "locationAddress", "locationPhone", "doctor", "session", "status", "price", "total", "refundAmount", "refundMethod", "reason", "code", "notes", "siteName", "statusUrl", "accountUrl", "healthFormUrl"];
+export const TEMPLATE_VARS = ["name", "customerName", "firstName", "reference", "service", "duration", "date", "time", "location", "locationAddress", "locationPhone", "doctor", "session", "status", "price", "total", "refundAmount", "refundMethod", "reason", "code", "notes", "siteName", "statusUrl", "accountUrl", "healthFormUrl"];
 
 const D = (subject: string, body: string, sms: string) => ({ subject, body, sms });
 export const DEFAULTS: Record<string, { subject: string; body: string; sms: string }> = {
   "booking.received": D(
     "We've received your booking – {{reference}}",
-    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p><p><strong>Before your visit:</strong> please <a href=\"{{healthFormUrl}}\">fill in your short health form</a>. It is encrypted and only your practitioner can read it.</p>",
+    "<p>Dear {{name}},</p><p>Thank you for choosing Marx Ayur. We've received your booking request:</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} ({{duration}})</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li></ul><p>Our team will confirm your appointment shortly. Questions? Call {{locationPhone}}.</p><p><strong>Before your visit:</strong> please <a href=\"{{healthFormUrl}}\">fill in your short health form</a>. It is encrypted and only your practitioner can read it.</p>",
     "Marx Ayur: booking {{reference}} received for {{date}} {{time}} at {{location}}. We'll confirm shortly.",
   ),
   "booking.admin_new": D(
     "New booking {{reference}} ({{location}})",
-    "<p>A new booking has been placed.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Sessions:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Total:</strong> {{total}}</li></ul>",
+    "<p>A new booking has been placed.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} ({{duration}})</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Sessions:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Total:</strong> {{total}}</li></ul>",
     "New booking {{reference}}: {{name}}, {{date}} {{time}} ({{location}})",
   ),
   "booking.confirmed": D(
     "Your appointment is confirmed – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p><p><strong>Before your visit:</strong> please <a href=\"{{healthFormUrl}}\">fill in your short health form</a>. It is encrypted and only your practitioner can read it.</p>",
+    "<p>Dear {{name}},</p><p>Your appointment is <strong>confirmed</strong>.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} ({{duration}})</li><li><strong>Session:</strong> {{session}}</li><li><strong>Date & time:</strong> {{date}} at {{time}}</li><li><strong>Practitioner:</strong> {{doctor}}</li><li><strong>Clinic:</strong> {{location}}, {{locationAddress}}</li><li><strong>Total:</strong> {{total}}</li></ul><p>Please arrive 10 minutes early.</p><p>You can <a href=\"{{accountUrl}}\">view or change your booking online</a> up to 24 hours before your appointment. Any cancellation within 24 hours is not eligible for a refund.</p><p><strong>Before your visit:</strong> please <a href=\"{{healthFormUrl}}\">fill in your short health form</a>. It is encrypted and only your practitioner can read it.</p>",
     "Marx Ayur: your appointment on {{date}} at {{time}} ({{location}}) is confirmed. Ref {{reference}}.",
   ),
   "booking.rescheduled": D(
     "Your appointment has been rescheduled – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>If this doesn't suit you, please call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>Your appointment for <strong>{{service}}</strong> has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>If this doesn't suit you, please call {{locationPhone}}.</p>",
     "Marx Ayur: booking {{reference}} moved to {{date}} {{time}} at {{location}}.",
   ),
   "booking.cancelled": D(
     "Your appointment has been cancelled – {{reference}}",
-    "<p>Dear {{name}},</p><p>Your appointment on {{date}} at {{time}} has been cancelled.</p><p>We'd love to see you again — book any time online or call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>Your appointment for <strong>{{service}}</strong> on {{date}} at {{time}} has been cancelled.</p><p>We'd love to see you again — book any time online or call {{locationPhone}}.</p>",
     "Marx Ayur: booking {{reference}} on {{date}} {{time}} has been cancelled.",
   ),
   "booking.completed": D(
@@ -61,22 +62,22 @@ export const DEFAULTS: Record<string, { subject: string; body: string; sms: stri
   ),
   "booking.reminder": D(
     "Reminder: your appointment on {{date}}",
-    "<p>Dear {{name}},</p><p>This is a reminder of your appointment on <strong>{{date}} at {{time}}</strong> at {{location}}, {{locationAddress}}.</p><p>Need to change it? Call {{locationPhone}} at least 24 hours in advance.</p>",
+    "<p>Dear {{name}},</p><p>This is a reminder of your appointment for <strong>{{service}}</strong> on <strong>{{date}} at {{time}}</strong> at {{location}}, {{locationAddress}}.</p><p>Need to change it? Call {{locationPhone}} at least 24 hours in advance.</p>",
     "Reminder: your appointment at Marx Ayur {{location}} on {{date}} {{time}}. Ref {{reference}}.",
   ),
   "booking.cancel_requested": D(
     "We've received your cancellation request – {{reference}}",
-    "<p>Dear {{name}},</p><p>We've received the request to cancel your session on <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>Our team will review it and email you. Your appointment stays booked until then.</p>",
+    "<p>Dear {{name}},</p><p>We've received the request to cancel your session for <strong>{{service}}</strong> on <strong>{{date}} at {{time}}</strong> at {{location}}.</p><p>Our team will review it and email you. Your appointment stays booked until then.</p>",
     "Marx Ayur: we've received the request to cancel booking {{reference}} on {{date}} {{time}}. We'll confirm shortly.",
   ),
   "booking.cancel_rejected": D(
     "Your appointment is still booked – {{reference}}",
-    "<p>Dear {{name}},</p><p>We couldn't approve the cancellation of your session on <strong>{{date}} at {{time}}</strong>, so your appointment is still booked.</p><p>{{reason}}</p><p>Questions? Call {{locationPhone}}.</p>",
+    "<p>Dear {{name}},</p><p>We couldn't approve the cancellation of your session for <strong>{{service}}</strong> on <strong>{{date}} at {{time}}</strong>, so your appointment is still booked.</p><p>{{reason}}</p><p>Questions? Call {{locationPhone}}.</p>",
     "Marx Ayur: the cancellation of booking {{reference}} was not approved. Your appointment on {{date}} {{time}} is still booked. Questions? Call {{locationPhone}}.",
   ),
   "booking.admin_cancel": D(
     "Cancellation to approve: {{reference}} – {{name}}",
-    "<p>A cancellation request is waiting for approval.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Session:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reason:</strong> {{reason}}</li></ul><p>Open Cancellations in the admin panel to approve or decline it.</p>",
+    "<p>A cancellation request is waiting for approval.</p><ul><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} ({{duration}})</li><li><strong>Customer:</strong> {{name}}</li><li><strong>Session:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reason:</strong> {{reason}}</li></ul><p>Open Cancellations in the admin panel to approve or decline it.</p>",
     "Cancellation to approve: {{reference}}, {{name}}, {{date}} {{time}} ({{location}})",
   ),
   "package.cancelled": D(
@@ -96,22 +97,22 @@ export const DEFAULTS: Record<string, { subject: string; body: string; sms: stri
   ),
   "doctor.new": D(
     "New appointment: {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>You have a new appointment.</p><ul><li><strong>Client:</strong> {{name}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reference:</strong> {{reference}}</li></ul><p>It is already in your Doctor Panel calendar.</p>",
+    "<p>Dear {{doctor}},</p><p>You have a new appointment.</p><ul><li><strong>Client:</strong> {{name}}</li><li><strong>Session:</strong> {{session}}</li><li><strong>When:</strong> {{date}} at {{time}}</li><li><strong>Clinic:</strong> {{location}}</li><li><strong>Reference:</strong> {{reference}}</li><li><strong>Treatment:</strong> {{service}} ({{duration}})</li></ul><p>It is already in your Doctor Panel calendar.</p>",
     "New appointment: {{name}}, {{date}} {{time}} at {{location}}.",
   ),
   "doctor.rescheduled": D(
     "Appointment moved: now {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>Your appointment with {{name}} ({{reference}}) has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p>",
+    "<p>Dear {{doctor}},</p><p>Your appointment with {{name}} ({{reference}}, <strong>{{service}}</strong>) has been moved to <strong>{{date}} at {{time}}</strong> at {{location}}.</p>",
     "Appointment moved: {{name}}, now {{date}} {{time}} at {{location}}.",
   ),
   "doctor.cancel_requested": D(
     "Cancellation requested: {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>{{name}} has asked to cancel the session on <strong>{{date}} at {{time}}</strong> ({{reference}}). It stays in your calendar until the request is approved.</p>",
+    "<p>Dear {{doctor}},</p><p>{{name}} has asked to cancel the session for <strong>{{service}}</strong> on <strong>{{date}} at {{time}}</strong> ({{reference}}). It stays in your calendar until the request is approved.</p>",
     "Cancellation requested: {{name}}, {{date}} {{time}}. Waiting for approval.",
   ),
   "doctor.cancelled": D(
     "Appointment cancelled: {{date}} at {{time}}",
-    "<p>Dear {{doctor}},</p><p>The session with {{name}} on <strong>{{date}} at {{time}}</strong> ({{reference}}) is no longer in your calendar.</p>",
+    "<p>Dear {{doctor}},</p><p>The session with {{name}} on <strong>{{date}} at {{time}}</strong> ({{reference}}, <strong>{{service}}</strong>) is no longer in your calendar.</p>",
     "Appointment cancelled: {{name}}, {{date}} {{time}}.",
   ),
 };
@@ -135,13 +136,16 @@ export async function ensureDefaultTemplates() {
 export interface Provider {
   channel: Channel;
   isConfigured(s: NotificationSettings): boolean;
-  send(to: string, subject: string | null, body: string, params?: string[]): Promise<void>;
+  send(to: string, subject: string | null, body: string, params?: string[], extra?: SendExtra): Promise<void>;
 }
+
+type SendExtra = { ical?: { method: string; content: string }; appendHtml?: string };
 
 const emailProvider: Provider = {
   channel: "EMAIL",
   isConfigured: (s) => s.emailEnabled && !!process.env.SMTP_HOST && !!process.env.SMTP_USER,
-  send: (to, subject, body) => sendMail({ to, subject: subject || "Marx Ayur", html: emailLayout(esc(subject || "Marx Ayur"), body) }),
+  send: (to, subject, body, _params, extra) =>
+    sendMail({ to, subject: subject || "Marx Ayur", html: emailLayout(esc(subject || "Marx Ayur"), body + (extra?.appendHtml ?? "")), ical: extra?.ical }),
 };
 
 /** Generic webhook provider – set smsProvider/whatsappProvider = "webhook" and SMS_WEBHOOK_URL / WHATSAPP_WEBHOOK_URL. */
@@ -215,7 +219,10 @@ function intlMobile(m: string) {
   return m.startsWith("0") ? "+44" + m.slice(1) : m;
 }
 
-async function deliver(opts: { bookingId?: number | null; event: string; channel: Channel; to: string | null | undefined; vars: Record<string, string> }, settings: NotificationSettings) {
+async function deliver(
+  opts: { bookingId?: number | null; event: string; channel: Channel; to: string | null | undefined; vars: Record<string, string>; cal?: Omit<CalEvent, "attendeeEmail" | "cancelled" | "title"> & { title: string } },
+  settings: NotificationSettings,
+) {
   const { event, channel, to } = opts;
   const log = (status: string, error?: string) =>
     db.notificationLog.create({ data: { bookingId: opts.bookingId ?? null, channel, event, recipient: (to || "—").slice(0, 191), status, error: error?.slice(0, 2000) } });
@@ -228,11 +235,46 @@ async function deliver(opts: { bookingId?: number | null; event: string; channel
     const body = renderTemplate(tpl.body, channel === "EMAIL" ? Object.fromEntries(Object.entries(opts.vars).map(([k, v]) => [k, esc(v)])) : opts.vars);
     const subject = tpl.subject ? renderTemplate(tpl.subject, opts.vars) : null;
     const params = [...tpl.body.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => String(opts.vars[m[1]] ?? ""));
-    await provider.send(to, subject, body, params);
+    // Booking emails carry a calendar invite; the customer's also get Google / Outlook buttons.
+    let extra: SendExtra | undefined;
+    if (channel === "EMAIL" && opts.cal && (CAL_ADD.has(event) || CAL_CANCEL.has(event))) {
+      const cancelled = CAL_CANCEL.has(event);
+      extra = {
+        ical: buildIcs({ ...opts.cal, attendeeEmail: to, cancelled }),
+        appendHtml: CAL_BUTTONS.has(event) ? addToCalendarHtml(opts.cal) : undefined,
+      };
+    }
+    await provider.send(to, subject, body, params, extra);
     await log("SENT");
   } catch (e) {
     await log("FAILED", e instanceof Error ? e.message : String(e));
   }
+}
+
+/** Emails that add (or move) the appointment in the recipient's calendar, and those that remove it. */
+const CAL_ADD = new Set(["booking.received", "booking.confirmed", "booking.rescheduled", "booking.admin_new", "doctor.new", "doctor.rescheduled"]);
+const CAL_CANCEL = new Set(["booking.cancelled", "doctor.cancelled"]);
+const CAL_BUTTONS = new Set(["booking.received", "booking.confirmed", "booking.rescheduled"]);
+
+/** The appointment as a calendar event; staff see the client's name in the title, the client sees the clinic. */
+function calendarFor(b: NonNullable<Awaited<ReturnType<typeof bookingVars>>>["b"], staff: boolean, base: string): NonNullable<Parameters<typeof deliver>[0]["cal"]> {
+  return {
+    uid: `booking-${b.id}@marxayur.com`,
+    sequence: Math.floor(b.updatedAt.getTime() / 1000) - 1_767_000_000,
+    date: dateStr(b.date),
+    time: b.time,
+    durationMin: b.durationMin,
+    title: staff ? `${b.serviceName} – ${b.customer.name} (${b.reference})` : `Marx Ayur – ${b.serviceName}`,
+    location: `${b.location.name}, ${b.location.address}`,
+    description: [
+      `Treatment: ${b.serviceName} (${b.durationMin} min)`,
+      `Reference: ${b.reference}`,
+      `Practitioner: ${b.practitioner?.name ?? "To be confirmed"}`,
+      staff ? `Client: ${b.customer.name}` : `Manage your booking: ${base}/account/?ref=${b.reference}`,
+    ].join("\n"),
+    organizerEmail: senderAddress() || "booking@marxayur.com",
+    organizerName: "Marx Ayur",
+  };
 }
 
 export async function bookingVars(bookingId: number) {
@@ -250,7 +292,9 @@ export async function bookingVars(bookingId: number) {
       customerName: b.customer.name,
       firstName: b.customer.name.trim().split(/\s+/)[0] || "",
       reference: b.reference,
-      service: "appointment", // treatment names never go in emails / SMS (health confidentiality)
+      // The client asked for the treatment name in every booking message (2026-12-29).
+      service: b.serviceName,
+      duration: `${b.durationMin} min`,
       date: fmtLongDate(dateStr(b.date)),
       time: fmtTime12(b.time),
       location: b.location.name,
@@ -304,19 +348,22 @@ export async function notifyBooking(bookingId: number, event: string, opts: Noti
     const { b } = data;
     const vars = { ...data.vars, ...opts.vars };
     const mobile = intlMobile(b.customer.mobile);
+    const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+    const calCustomer = calendarFor(b, false, base);
+    const calStaff = calendarFor(b, true, base);
     const jobs: Promise<unknown>[] = [];
     if (opts.customer !== false) {
       jobs.push(
-        deliver({ bookingId, event, channel: "EMAIL", to: data.email, vars }, settings),
+        deliver({ bookingId, event, channel: "EMAIL", to: data.email, vars, cal: calCustomer }, settings),
         deliver({ bookingId, event, channel: "SMS", to: mobile, vars }, settings),
         deliver({ bookingId, event, channel: "WHATSAPP", to: mobile, vars }, settings),
       );
     }
     const also = opts.also === undefined ? ALSO[event] : opts.also;
-    if (also?.doctor && data.doctorEmail) jobs.push(deliver({ bookingId, event: also.doctor, channel: "EMAIL", to: data.doctorEmail, vars }, settings));
+    if (also?.doctor && data.doctorEmail) jobs.push(deliver({ bookingId, event: also.doctor, channel: "EMAIL", to: data.doctorEmail, vars, cal: calStaff }, settings));
     if (also?.admin) {
       const admins = [...settings.adminEmails, ...(b.location.email ? [b.location.email] : [])].filter(Boolean);
-      for (const to of [...new Set(admins)]) jobs.push(deliver({ bookingId, event: also.admin, channel: "EMAIL", to, vars }, settings));
+      for (const to of [...new Set(admins)]) jobs.push(deliver({ bookingId, event: also.admin, channel: "EMAIL", to, vars, cal: calStaff }, settings));
     }
     await Promise.allSettled(jobs);
   } catch (e) {
@@ -334,7 +381,10 @@ export async function notifyDoctor(practitionerId: number | null | undefined, bo
       getSetting("notifications"),
     ]);
     const to = p?.notifyEmail || p?.user?.email;
-    if (p && to && data) await deliver({ bookingId, event, channel: "EMAIL", to, vars: { ...data.vars, doctor: p.name, ...vars } }, settings);
+    if (p && to && data) {
+      const base = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+      await deliver({ bookingId, event, channel: "EMAIL", to, vars: { ...data.vars, doctor: p.name, ...vars }, cal: calendarFor(data.b, true, base) }, settings);
+    }
   } catch (e) {
     console.error("notifyDoctor failed", e);
   }

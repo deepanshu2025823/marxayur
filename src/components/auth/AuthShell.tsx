@@ -76,7 +76,7 @@ export function AuthShell({
       <section className="relative flex min-h-dvh flex-col">
         {/* Mobile / tablet brand header */}
         <div className="relative overflow-hidden bg-brand-800 px-5 pb-24 pt-[max(1.75rem,env(safe-area-inset-top))] text-white sm:pb-28 sm:pt-10 lg:hidden">
-          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,#1f8b56_0,transparent_55%),radial-gradient(circle_at_90%_90%,#c8923a55_0,transparent_50%)]" />
+          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,#b85c38_0,transparent_55%),radial-gradient(circle_at_90%_90%,#c8923a55_0,transparent_50%)]" />
           <div aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full border border-white/10" />
           <div aria-hidden className="absolute -right-6 -top-6 size-36 rounded-full border border-white/10" />
           <Link

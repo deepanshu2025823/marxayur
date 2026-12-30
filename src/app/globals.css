@@ -2,16 +2,16 @@
 @import "material-icons/iconfont/round.css";
 
 @theme {
-  --color-brand-50: #eef8f2;
-  --color-brand-100: #d5eedf;
-  --color-brand-200: #acdcc0;
-  --color-brand-300: #78c39a;
-  --color-brand-400: #43a673;
-  --color-brand-500: #1f8b56;
-  --color-brand-600: #127345;
-  --color-brand-700: #0b5c37;
-  --color-brand-800: #08482b;
-  --color-brand-900: #063522;
+  --color-brand-50: #fdf3ee;
+  --color-brand-100: #f9e2d6;
+  --color-brand-200: #f0c4ad;
+  --color-brand-300: #e29d7c;
+  --color-brand-400: #cf7852;
+  --color-brand-500: #c2663f;
+  --color-brand-600: #b85c38;
+  --color-brand-700: #a04d2e;
+  --color-brand-800: #7f3c24;
+  --color-brand-900: #5e2c1a;
   --color-gold-50: #fbf6ea;
   --color-gold-100: #f5e8c6;
   --color-gold-300: #e4c27a;
@@ -19,20 +19,20 @@
   --color-gold-500: #c8923a;
   --color-gold-600: #8a5d1c;
   --color-gold-700: #6f4a14;
-  --color-maroon-700: #6e3528;
-  --color-maroon-800: #54271e;
-  --color-maroon-900: #3d1b14;
-  --color-grass-50: #f8faea;
-  --color-grass-100: #eef3cf;
-  --color-grass-200: #d4de8c;
-  --color-grass-300: #c3cf72;
-  --color-grass-400: #b3c25e;
-  --color-grass-500: #a4b54f;
-  --color-cream: #faf7f0;
-  --color-sand: #f3eee2;
-  --color-ink: #17231c;
-  --color-muted: #5d6b62;
-  --color-line: #e5e9e4;
+  --color-maroon-700: #4a3a2c;
+  --color-maroon-800: #2c2318;
+  --color-maroon-900: #1f180f;
+  --color-grass-50: #faf6f0;
+  --color-grass-100: #f5ece1;
+  --color-grass-200: #ecdccb;
+  --color-grass-300: #ddc3a9;
+  --color-grass-400: #c9a383;
+  --color-grass-500: #b8875f;
+  --color-cream: #f0ede6;
+  --color-sand: #f5f3ef;
+  --color-ink: #2c2318;
+  --color-muted: #5a4a3a;
+  --color-line: #e9e2d8;
 
   --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-heading), ui-serif, Georgia, serif;
@@ -40,8 +40,8 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.75rem;
-  --shadow-soft: 0 1px 2px rgb(16 40 28 / 0.04), 0 8px 24px -8px rgb(16 40 28 / 0.12);
-  --shadow-lift: 0 2px 4px rgb(16 40 28 / 0.05), 0 18px 40px -12px rgb(16 40 28 / 0.22);
+  --shadow-soft: 0 1px 2px rgb(44 35 24 / 0.04), 0 8px 24px -8px rgb(44 35 24 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(44 35 24 / 0.05), 0 18px 40px -12px rgb(44 35 24 / 0.22);
 
   --animate-fade-up: fade-up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   @keyframes fade-up {
@@ -145,7 +145,7 @@ html.ma-seen #ma-preloader { display: none; }
 #ma-preloader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
 #ma-preloader .ring {
   position: absolute; width: 132px; height: 132px; border-radius: 9999px;
-  border: 3px solid #d5eedf; border-top-color: #127345; animation: ma-spin 0.9s linear infinite;
+  border: 3px solid #f9e2d6; border-top-color: #b85c38; animation: ma-spin 0.9s linear infinite;
 }
 #ma-preloader .leaf { width: 96px; height: 96px; animation: ma-pulse 1.4s ease-in-out infinite; }
 @keyframes ma-spin { to { transform: rotate(360deg); } }

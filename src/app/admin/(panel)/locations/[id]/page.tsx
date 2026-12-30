@@ -88,7 +88,7 @@ export default async function Page({ params }: IdProps) {
               {t("whatsapp", "WhatsApp number", "Used for Book Appointment buttons")}
               {t("email", "Email")}
               {t("hoursText", "Opening hours text", "Mon–Sun: 10:00 AM – 8:00 PM")}
-              <p className="text-xs text-muted">Bookable hours and slot capacity are managed in Hours & Availability.</p>
+              <p className="text-xs text-muted">Bookable hours and slot capacity are managed in Hours, Leave & Blocks.</p>
             </div>
           </Card>
           <Card title="Facilities">
@@ -96,6 +96,10 @@ export default async function Page({ params }: IdProps) {
           </Card>
           <Card title="Status">
             <Toggle name="isActive" label="Active" defaultChecked={r?.isActive ?? true} hint="Inactive clinics are hidden and can't take bookings." />
+            <Toggle name="bookingEnabled" label="Takes online bookings" defaultChecked={r?.bookingEnabled ?? true} hint="Turn off to remove this clinic from the booking form (the clinic page stays on the website)." />
+            <Field label="Booking note" name="bookingNote" hint="Shown on the booking form next to this clinic (or, when online booking is off, as the reason). Max 500 characters.">
+              <Textarea name="bookingNote" rows={3} maxLength={500} defaultValue={r?.bookingNote ?? ""} placeholder="e.g. Closed for refurbishment until 10 January – please book at Northampton." />
+            </Field>
           </Card>
         </div>
       </div>

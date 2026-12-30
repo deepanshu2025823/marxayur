@@ -8,7 +8,16 @@ import { Badge, Card, EmptyState, FilterBar, LinkBtn, PageHeader, SearchInput, S
 import { RowActions } from "@/components/admin/cms/RowActions";
 import { deleteTeamMember, moveTeamMember, toggleTeamMember } from "./actions";
 
-export const metadata: Metadata = { title: "Team" };
+export const metadata: Metadata = { title: "Doctors & Team" };
+const SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** "Mon, Tue, Thu, Fri, Sun 10:30–18:30" from the practitioner's week (missing day = clinic hours, null = off). */
+function workingDays(h: unknown) {
+  const w = (h && typeof h === "object" ? h : {}) as Record<string, { open: string; close: string } | null | undefined>;
+  return [1, 2, 3, 4, 5, 6, 0]
+    .filter((d) => w[String(d)] !== null)
+    .map((d) => (w[String(d)] ? `${SHORT[d]} ${w[String(d)]!.open}–${w[String(d)]!.close}` : SHORT[d]))
+    .join(", ");
+}
 
 export default async function Page({ searchParams }: ListProps) {
   const user = await requireUser("team.view");
@@ -26,7 +35,12 @@ export default async function Page({ searchParams }: ListProps) {
   const edit = can(user, "team.edit");
   return (
     <>
-      <PageHeader title="Team" icon="badge" description="Doctors and therapists shown on the Our Team page, grouped by clinic." actions={can(user, "team.create") && <LinkBtn href="/admin/team/new/" icon="add">Add member</LinkBtn>} />
+      <PageHeader
+        title="Doctors & Team"
+        icon="badge"
+        description="Add, edit or remove doctors and therapists, set their working days and hours, and whether they take online bookings. Leave and days off: Hours, Leave & Blocks."
+        actions={can(user, "team.create") && <LinkBtn href="/admin/team/new/" icon="person_add">Add doctor / therapist</LinkBtn>}
+      />
       <FilterBar action="/admin/team/">
         <SearchInput defaultValue={q} placeholder="Search name or role…" />
         <Select name="location" defaultValue={loc} aria-label="Clinic" className="sm:w-56">
@@ -40,7 +54,7 @@ export default async function Page({ searchParams }: ListProps) {
         {rows.length === 0 ? (
           <EmptyState icon="badge" title="No team members" />
         ) : (
-          <Table head={["Member", "Clinic", "Experience", "Login", "Status", ""]}>
+          <Table head={["Member", "Clinic", "Working days", "Bookings", "Status", ""]}>
             {rows.map((r) => (
               <tr key={r.id} className="hover:bg-gray-50/60">
                 <Td>
@@ -57,8 +71,8 @@ export default async function Page({ searchParams }: ListProps) {
                   </div>
                 </Td>
                 <Td className="text-sm">{r.location?.name ?? <span className="text-muted">—</span>}</Td>
-                <Td className="text-sm">{r.experience}</Td>
-                <Td>{r.user ? <Badge tone="purple">{r.user.email}</Badge> : <span className="text-xs text-muted">—</span>}</Td>
+                <Td className="max-w-56 text-xs">{workingDays(r.weekHours) || <span className="text-muted">No working days</span>}</Td>
+                <Td>{r.isBookable && r.isActive ? <Badge tone="green">Takes bookings</Badge> : <Badge>Not bookable</Badge>}</Td>
                 <Td>{r.isActive ? <Badge tone="green">Active</Badge> : <Badge>Hidden</Badge>}</Td>
                 <Td>
                   <RowActions id={r.id} editHref={`/admin/team/${r.id}/`} move={edit && !q ? moveTeamMember : undefined} toggle={edit ? toggleTeamMember : undefined} active={r.isActive} remove={can(user, "team.delete") ? deleteTeamMember : undefined} />

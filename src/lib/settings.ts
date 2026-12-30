@@ -66,6 +66,12 @@ export type BookingSettings = {
   maxSessions: number; // most sessions a customer can buy at once
   changeCutoffHours: number; // customers and receptionists can reschedule / cancel up to this many hours before
   gapAfterMinutes: number; // break kept free after every treatment (clean-up, room reset) before the next can start
+  lunchStart: string; // "13:00" – no treatment may run into the lunch break; empty = no lunch break
+  lunchEnd: string; // "14:00"
+  longLastStart: string; // "18:30" – latest start for a treatment longer than shortMaxMinutes
+  shortMaxMinutes: number; // 30 – "after 7 PM only half-hour treatments"
+  lastStart: string; // "19:00" – latest start for any treatment; empty = until closing
+  notice: string; // shown above the booking form (e.g. a branch closure); empty = nothing
   timezone: string;
   intro: string;
   successMessage: string;
@@ -158,6 +164,12 @@ export const DEFAULTS = {
     maxSessions: 10,
     changeCutoffHours: 24,
     gapAfterMinutes: 30,
+    lunchStart: "13:00",
+    lunchEnd: "14:00",
+    longLastStart: "18:30",
+    shortMaxMinutes: 30,
+    lastStart: "19:00",
+    notice: "",
     timezone: "Europe/London",
     intro: "Choose your clinic, treatment, practitioner and a convenient time.",
     successMessage: "Thank you for booking with Marx Ayur. Your appointment details are below.",
@@ -177,7 +189,7 @@ export const DEFAULTS = {
     name: "Marx Ayur – Authentic Kerala Ayurveda",
     shortName: "Marx Ayur",
     description: "Book authentic Kerala Ayurvedic treatments at Marx Ayur clinics in the UK.",
-    themeColor: "#0b6b3a",
+    themeColor: "#b85c38",
     backgroundColor: "#ffffff",
     icon192: "/icons/icon-192.png",
     icon512: "/icons/icon-512.png",

@@ -1,5 +1,5 @@
 /** Field metadata for the generic settings renderer (keys are dotted paths inside a setting). */
-export type FieldMeta = { label?: string; type?: "text" | "textarea" | "code" | "image" | "color" | "number" | "list" | "repeater" | "email" | "url"; hint?: string; fields?: { k: string; label: string; type?: "text" | "icon" | "url" }[]; wide?: boolean };
+export type FieldMeta = { label?: string; type?: "text" | "textarea" | "code" | "image" | "color" | "number" | "list" | "repeater" | "email" | "url"; hint?: string; fields?: { k: string; label: string; type?: "text" | "icon" | "url" }[]; wide?: boolean; download?: { href: string; label: string } };
 
 export const SETTINGS_META: Record<string, Record<string, FieldMeta>> = {
   general: {
@@ -22,7 +22,7 @@ export const SETTINGS_META: Record<string, Record<string, FieldMeta>> = {
     "topBar.text": { label: "Top bar text" },
     "topBar.link": { type: "url", label: "Top bar link (optional)" },
     "popup.enabled": { label: "Show announcement popup", hint: "Shows the image once per visit, e.g. a holiday closure notice." },
-    "popup.image": { type: "image", label: "Popup image" },
+    "popup.image": { type: "image", label: "Popup image", hint: "Required size: 1080 × 1440 px (portrait, 3:4), JPG/PNG/WebP, under 1 MB. Keep text 80 px from the edges.", download: { href: "/samples/popup-banner-sample-1080x1440.png", label: "Download sample banner (1080 × 1440)" } },
     "popup.alt": { label: "Popup image description", hint: "Read out by screen readers, e.g. “Closed on 25 & 26 December”." },
     "popup.link": { type: "url", label: "Popup link (optional)" },
     "popup.until": { label: "Show popup until (YYYY-MM-DD)", hint: "Last day it appears. Leave empty to keep it on." },
@@ -42,6 +42,12 @@ export const SETTINGS_META: Record<string, Record<string, FieldMeta>> = {
     maxSessions: { type: "number", label: "Most sessions per booking" },
     changeCutoffHours: { type: "number", label: "Change / cancel cut-off (hours)", hint: "Customers and receptionists can reschedule or request a cancellation up to this many hours before a session." },
     gapAfterMinutes: { type: "number", label: "Gap after every treatment (minutes)", hint: "Kept free after each appointment before the next one can start, for the same room and practitioner. 0 = no gap." },
+    lunchStart: { label: "Lunch break starts (HH:MM)", hint: "No treatment may run into the lunch break. Leave both empty for no break." },
+    lunchEnd: { label: "Lunch break ends (HH:MM)" },
+    longLastStart: { label: "Last start for longer treatments (HH:MM)", hint: "e.g. 18:30: a 1-hour treatment can start at 18:30 at the latest." },
+    shortMaxMinutes: { type: "number", label: "Short treatment = up to (minutes)", hint: "After the time above, only treatments this long or shorter can be booked (e.g. 30)." },
+    lastStart: { label: "Last start for any treatment (HH:MM)", hint: "e.g. 19:00. Empty = until closing time." },
+    notice: { type: "textarea", label: "Note above the booking form", hint: "Shown to everyone booking, e.g. “Southall is closed until 5 January”. Leave empty to hide.", wide: true },
     timezone: { label: "Timezone" },
     intro: { type: "textarea", label: "Booking page intro", wide: true },
     successMessage: { type: "textarea", label: "Success message", wide: true },

@@ -148,7 +148,7 @@ export function Header({
                 </ul>
               </div>
             </div>
-            <Link href={cta.href} className="btn hidden !min-h-10 whitespace-nowrap bg-white !px-5 text-maroon-800 shadow-soft hover:bg-gold-50 sm:inline-flex">
+            <Link href={cta.href} className="btn hidden !min-h-10 whitespace-nowrap bg-brand-600 !px-5 text-white shadow-soft hover:bg-brand-700 sm:inline-flex">
               <Icon name="event_available" /> {cta.label}
             </Link>
             <a href={telHref(branches[0]?.landline || branches[0]?.mobile)} className="grid size-11 place-items-center rounded-full bg-white/10 text-white ring-1 ring-white/20 lg:hidden" aria-label="Call us">

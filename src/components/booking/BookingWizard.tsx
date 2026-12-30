@@ -6,7 +6,20 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/utils";
 import { CONSENT } from "@/lib/consent";
 
-type Loc = { id: number; slug: string; name: string; shortName: string; address: string; hoursText: string | null; landline: string | null; mobile: string | null };
+type Loc = { id: number; slug: string; name: string; shortName: string; address: string; hoursText: string | null; landline: string | null; mobile: string | null; bookingNote: string | null };
+type Pkg = {
+  id: number;
+  name: string;
+  includes: string | null;
+  description: string | null;
+  serviceId: number;
+  sessions: number;
+  validityMonths: number;
+  regularPrice: number | null;
+  price: number;
+  persons: number;
+  durationMin: number;
+};
 type Svc = {
   id: number;
   slug: string;
@@ -27,6 +40,9 @@ type Options = {
   payOnline: boolean;
   locations: Loc[];
   services: Svc[];
+  packages: Pkg[];
+  notice: string;
+  closedNotes: { name: string; note: string }[];
   doctors: Doctor[];
   settings: { advanceDays: number; requireEmail: boolean; maxSessions: number; intro: string; cancellationPolicy: string; successMessage: string };
   today: string;
@@ -60,6 +76,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
   const [locationId, setLocationId] = useState<number | null>(null);
   const [serviceId, setServiceId] = useState<number | null>(null);
   const [sessions, setSessions] = useState(1);
+  const [packageId, setPackageId] = useState<number | null>(null);
   const [gender, setGender] = useState<Gender | null>(null);
   const [doctorPick, setDoctorPick] = useState<number | null>(null); // null = any available
   const [date, setDate] = useState<string>("");
@@ -67,6 +84,9 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
 
   const location = opts?.locations.find((l) => l.id === locationId) ?? null;
   const service = opts?.services.find((s) => s.id === serviceId) ?? null;
+  const pkg = (packageId && opts?.packages.find((p) => p.id === packageId && p.serviceId === serviceId)) || null;
+  /** "Gold Package (Full body massage …)" or the treatment name. */
+  const treatmentLabel = service ? (pkg ? `${pkg.name}: ${service.name}` : service.name) : "";
   const doctors = opts?.doctors.filter((d) => d.locationId === locationId && d.gender === gender) ?? [];
   const doctorId = doctors.some((d) => d.id === doctorPick) ? doctorPick : null;
 
@@ -95,7 +115,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
   const [quoting, setQuoting] = useState(false);
   const quote = quoteState.key === quoteKey ? quoteState.quote : null;
   const promoErr = quoteState.key === quoteKey ? quoteState.error : "";
-  const subtotal = service ? service.price * sessions : 0;
+  const subtotal = pkg ? pkg.price : service ? service.price * sessions : 0;
   const total = quote?.total ?? subtotal;
   const totalSessions = sessions + (quote?.freeSessions ?? 0);
 
@@ -169,8 +189,21 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
   async function submit(ev: React.FormEvent) {
     ev.preventDefault();
     setSubmitErr("");
-    if (!validate() || !locationId || !serviceId || !gender || !date || !time) return;
-    if (promo.trim() && !quote?.promo) {
+    if (!validate()) {
+      // "Error should show near the button": say so here, and take them to the first field to fix.
+      setSubmitErr("Please correct the details marked in red above, then press the button again.");
+      requestAnimationFrame(() => {
+        const bad = document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]');
+        bad?.scrollIntoView({ behavior: "smooth", block: "center" });
+        bad?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (!locationId || !serviceId || !gender || !date || !time) {
+      setSubmitErr("Some booking details are missing. Please go back and choose the clinic, treatment and time.");
+      return;
+    }
+    if (!pkg && promo.trim() && !quote?.promo) {
       setSubmitErr("Press Apply to use your promo code, or clear it.");
       return;
     }
@@ -180,7 +213,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
       const res = await fetch("/api/booking/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, locationId, serviceId, sessions, gender, practitionerId: finalDoctor, promoCode: quote?.promo?.code ?? null, date, time, idempotencyKey: idem }),
+        body: JSON.stringify({ ...form, locationId, serviceId, sessions: pkg ? pkg.sessions : sessions, packageId: pkg?.id ?? null, gender, practitionerId: finalDoctor, promoCode: pkg ? null : (quote?.promo?.code ?? null), date, time, idempotencyKey: idem }),
       });
       const j = await res.json();
       if (!res.ok) {
@@ -239,7 +272,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
           <p className="mt-1 font-mono text-3xl font-bold tracking-wider">{done.reference}</p>
         </div>
         <dl className="grid gap-4 p-6 sm:grid-cols-2">
-          <Summary icon="spa" label="Treatment" value={service ? `${service.name} · ${plural(totalSessions)}` : ""} />
+          <Summary icon="spa" label="Treatment" value={service ? `${treatmentLabel} · ${service.durationLabel || service.durationMin + " min"} · ${plural(pkg ? pkg.sessions : totalSessions)}` : ""} />
           <Summary icon="location_on" label="Clinic" value={location ? `${location.name} – ${location.address}` : ""} />
           <Summary icon="event" label={totalSessions > 1 ? "First session" : "Date"} value={`${dayLabel(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${t12(time)}`} />
           <Summary icon="medical_services" label="Doctor" value={doctor?.name ?? "Any available"} />
@@ -348,6 +381,23 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
             <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Choose your clinic</legend>
               <p className="mt-1 text-sm text-muted">{opts.settings.intro}</p>
+              {(opts.notice || opts.closedNotes.length > 0) && (
+                <div role="note" className="mt-4 space-y-1.5 rounded-2xl bg-gold-50 px-4 py-3 text-sm ring-1 ring-gold-200">
+                  {opts.notice && (
+                    <p className="flex items-start gap-2 font-medium">
+                      <Icon name="campaign" className="text-lg text-gold-600" /> {opts.notice}
+                    </p>
+                  )}
+                  {opts.closedNotes.map((c) => (
+                    <p key={c.name} className="flex items-start gap-2">
+                      <Icon name="info" className="text-lg text-gold-600" />
+                      <span>
+                        <strong>{c.name}:</strong> {c.note}
+                      </span>
+                    </p>
+                  ))}
+                </div>
+              )}
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {opts.locations.map((l) => (
                   <Choice
@@ -369,6 +419,11 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                           <Icon name="schedule" className="text-sm" /> {l.hoursText}
                         </span>
                       )}
+                      {l.bookingNote && (
+                        <span className="mt-1.5 flex items-start gap-1 text-xs font-medium text-gold-700">
+                          <Icon name="info" className="text-sm" /> {l.bookingNote}
+                        </span>
+                      )}
                     </span>
                   </Choice>
                 ))}
@@ -380,6 +435,50 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
             <fieldset className="min-w-0">
               <legend className="text-xl font-semibold">Select a treatment</legend>
               <p className="mt-1 text-sm text-muted">Tap a treatment to continue. Prices are per session; you can choose how many sessions at the last step.</p>
+              {opts.packages.some((p) => opts.services.some((x) => x.id === p.serviceId)) && (
+                <div className="mt-5">
+                  <p className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-gold-700">
+                    <Icon name="redeem" className="text-lg" /> Packages
+                  </p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {opts.packages
+                      .filter((p) => opts.services.some((x) => x.id === p.serviceId))
+                      .map((p) => (
+                        <Choice
+                          key={p.id}
+                          active={packageId === p.id}
+                          onClick={() => {
+                            setPackageId(p.id);
+                            setServiceId(p.serviceId);
+                            setSessions(p.sessions);
+                            go(2);
+                          }}
+                        >
+                          <span className="grid size-16 shrink-0 place-items-center rounded-xl bg-gold-50 text-gold-700">
+                            <Icon name={p.persons > 1 ? "favorite" : "workspace_premium"} className="text-3xl" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block pr-6 font-semibold leading-snug text-ink">{p.name}</span>
+                            {p.includes && <span className="block text-xs text-muted">{p.includes}</span>}
+                            <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
+                              <span className="inline-flex items-center gap-1 text-brand-700">
+                                <Icon name="timer" className="text-sm" /> {p.durationMin} min · {plural(p.sessions)}
+                              </span>
+                              <span className="text-muted">valid {p.validityMonths} months</span>
+                              <span>
+                                {p.regularPrice && p.regularPrice > p.price && <s className="mr-1 text-muted">{gbp(p.regularPrice)}</s>}
+                                <span className="text-sm font-bold text-ink">{gbp(p.price)}</span>
+                              </span>
+                            </span>
+                          </span>
+                        </Choice>
+                      ))}
+                  </div>
+                  <p className="mt-5 flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-brand-700">
+                    <Icon name="spa" className="text-lg" /> Single treatments
+                  </p>
+                </div>
+              )}
               <div className="no-scrollbar -mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
                 {categories.map((c) => (
                   <button
@@ -399,8 +498,10 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                   .map((s) => (
                     <Choice
                       key={s.id}
-                      active={serviceId === s.id}
+                      active={serviceId === s.id && !pkg}
                       onClick={() => {
+                        if (packageId) setSessions(1);
+                        setPackageId(null);
                         setServiceId(s.id);
                         go(2);
                       }}
@@ -559,7 +660,20 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
             <form onSubmit={submit} noValidate>
               <h2 className="text-xl font-semibold">Your details</h2>
               <p className="mt-1 text-sm text-muted">Your confirmation goes to this email and mobile number.</p>
-              {service && (
+              {service && pkg && (
+                <div className="mt-5 rounded-2xl bg-gold-50 p-4 ring-1 ring-gold-200">
+                  <p className="font-semibold">
+                    {pkg.name}: {plural(pkg.sessions)}
+                    {pkg.persons > 1 ? " (for a couple)" : ""}
+                  </p>
+                  <p className="text-sm text-muted">
+                    {pkg.regularPrice && pkg.regularPrice > pkg.price && <s className="mr-1.5">{gbp(pkg.regularPrice)}</s>}
+                    <strong className="text-ink">{gbp(pkg.price)}</strong> for the package · use within {pkg.validityMonths} months of your first session.
+                    <span className="block text-xs">The time you picked is your first session; schedule the others from your account.</span>
+                  </p>
+                </div>
+              )}
+              {service && !pkg && (
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-50/70 p-4">
                   <div>
                     <p className="font-semibold">How many sessions?</p>
@@ -572,7 +686,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                 </div>
               )}
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+                <div className={cn("sm:col-span-2", pkg && "hidden")}>
                   <label htmlFor="promo" className="mb-1.5 flex items-center gap-1.5 text-sm font-medium">
                     <Icon name="local_offer" className="text-base text-gold-600" /> Promo / discount code <span className="text-muted">(optional)</span>
                   </label>
@@ -635,7 +749,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                   <p className="mt-1.5 text-xs text-muted">Only your practitioner can read these notes. They are stored encrypted.</p>
                   {form.notes.trim() && (
                     <label className="mt-3 flex items-start gap-3 rounded-xl border border-gold-200 bg-gold-50/60 p-3 text-sm">
-                      <input type="checkbox" checked={form.healthConsent} onChange={(e) => setForm({ ...form, healthConsent: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand-600)]" />
+                      <input type="checkbox" aria-invalid={!!errors.healthConsent} checked={form.healthConsent} onChange={(e) => setForm({ ...form, healthConsent: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand-600)]" />
                       <span>
                         {CONSENT.health}
                         {errors.healthConsent && <span className="mt-1 block font-medium text-red-600">{errors.healthConsent}</span>}
@@ -648,7 +762,7 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                   <p className="font-semibold">Cancellation policy</p>
                   <p className="mt-1">{opts.settings.cancellationPolicy}</p>
                   <label className="mt-3 flex items-start gap-3">
-                    <input type="checkbox" checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand-600)]" />
+                    <input type="checkbox" aria-invalid={!!errors.agree} checked={form.agree} onChange={(e) => setForm({ ...form, agree: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--color-brand-600)]" />
                     <span>
                       I agree to the cancellation policy, the{" "}
                       <Link href="/terms-conditions/" target="_blank" className="font-semibold text-brand-700 underline">
@@ -663,9 +777,33 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
                   </label>
                 </div>
               </div>
+              {/* What they are about to book, right above the button (on a phone the summary panel is far below). */}
+              <div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 p-4 text-sm">
+                <p className="eyebrow">You are booking</p>
+                <dl className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                  <div>
+                    <dt className="sr-only">Treatment</dt>
+                    <dd className="font-semibold text-ink">{service ? `${treatmentLabel} · ${service.durationLabel || service.durationMin + " min"}${pkg ? ` · ${plural(pkg.sessions)}` : ""}` : "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="sr-only">Date and time</dt>
+                    <dd>{date && time ? `${dayLabel(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}, ${t12(time)}` : "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="sr-only">Clinic</dt>
+                    <dd>{location?.name ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt className="sr-only">Practitioner and total</dt>
+                    <dd>
+                      {doctor?.name ?? "Any available practitioner"} · <span className="font-semibold">{gbp(total)}</span>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
               {submitErr && (
-                <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-                  {submitErr}
+                <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">
+                  <Icon name="error" className="text-lg" /> {submitErr}
                 </p>
               )}
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -688,16 +826,14 @@ export function BookingWizard({ initialService, initialLocation, unfinished }: {
           <p className="eyebrow">Your appointment</p>
           <dl className="mt-4 space-y-3">
             <Summary icon="location_on" label="Clinic" value={location?.name} />
-            <Summary icon="spa" label="Treatment" value={service ? `${service.name} · ${service.durationLabel || service.durationMin + " min"}` : undefined} />
+            <Summary icon="spa" label="Treatment" value={service ? `${treatmentLabel} · ${service.durationLabel || service.durationMin + " min"}` : undefined} />
             <Summary icon="medical_services" label="Doctor" value={gender ? (doctor?.name ?? "Any available") : undefined} />
-            <Summary icon="event" label={sessions > 1 ? "First session" : "Date & time"} value={time ? `${dayLabel(date, { weekday: "short", day: "numeric", month: "short" })}, ${t12(time)}` : undefined} />
+            <Summary icon="event" label={sessions > 1 || pkg ? "First session" : "Date & time"} value={time ? `${dayLabel(date, { weekday: "short", day: "numeric", month: "short" })}, ${t12(time)}` : undefined} />
           </dl>
           {service && (
             <div className="mt-4 space-y-1.5 border-t border-brand-100 pt-4 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-muted">
-                  {sessions} × {gbp(service.price)}
-                </span>
+                <span className="text-muted">{pkg ? `${pkg.name} (${plural(pkg.sessions)})` : `${sessions} × ${gbp(service.price)}`}</span>
                 <span className="tabular-nums">{gbp(subtotal)}</span>
               </div>
               {!!quote?.discount && (

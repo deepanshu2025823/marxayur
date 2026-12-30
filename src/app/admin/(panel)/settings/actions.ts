@@ -21,6 +21,14 @@ export const saveSetting = guarded(["settings.manage", "seo.edit"], async (user,
     const bad = (value.adminEmails as string[]).filter((e) => !EMAIL.test(e));
     if (bad.length) return { ok: false, error: `Invalid email: ${bad.join(", ")}` };
   }
+  if (key === "booking") {
+    const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+    for (const k of ["lunchStart", "lunchEnd", "longLastStart", "lastStart"]) {
+      const v = String(value[k] ?? "").trim();
+      if (v && !HM.test(v)) return { ok: false, error: `${k === "lunchStart" ? "Lunch start" : k === "lunchEnd" ? "Lunch end" : k === "longLastStart" ? "Last start for longer treatments" : "Last start"} must be HH:MM (24-hour), e.g. 18:30.` };
+    }
+    if (!!String(value.lunchStart ?? "").trim() !== !!String(value.lunchEnd ?? "").trim()) return { ok: false, error: "Enter both lunch times, or leave both empty." };
+  }
   if (key === "general" && value.email && !EMAIL.test(String(value.email))) return { ok: false, error: "Public email is invalid." };
   if (key === "booking" && ((value.advanceDays as number) < 1 || (value.minNoticeHours as number) < 0 || !((value.gapAfterMinutes as number) >= 0 && (value.gapAfterMinutes as number) <= 240))) return { ok: false, error: "Booking window values are invalid." };
   if (key === "seo.global" && !String(value.titleTemplate).includes("%s")) return { ok: false, error: "Title template must contain %s." };

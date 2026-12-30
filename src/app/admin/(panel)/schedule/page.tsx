@@ -9,7 +9,7 @@ import { ActionForm, DeleteButton, SubmitButton } from "@/components/admin/clien
 import { cn } from "@/lib/utils";
 import { addBlock, deleteBlock, saveHours } from "./actions";
 
-export const metadata: Metadata = { title: "Hours & Availability" };
+export const metadata: Metadata = { title: "Hours, Leave & Blocks" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -28,7 +28,11 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/s
 
   return (
     <>
-      <PageHeader title="Hours & Availability" icon="schedule" description="Working days, opening times, slot length, capacity and blocked time per clinic." />
+      <PageHeader
+        title="Hours, Leave & Blocks"
+        icon="schedule"
+        description="Clinic opening times, and blocked time: a whole clinic, or one doctor's leave or day off. Each doctor's regular working days are set in Doctors & Team. Lunch break, gap after each treatment and latest start times: Settings → Booking."
+      />
       {locations.length === 0 ? (
         <Card>
           <EmptyState icon="location_off" title="No clinics yet" text="Add a clinic under Website → Clinics first." />
@@ -75,7 +79,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/s
                     );
                   })}
                 </div>
-                <p className="mt-3 text-xs text-muted">Capacity = number of concurrent appointments per slot (e.g. number of therapy rooms/therapists). Unchecked days are closed.</p>
+                <p className="mt-3 text-xs text-muted">Capacity = most appointments at the same time (rooms). A slot also needs a doctor / therapist who is working and free. Unchecked days are closed.</p>
                 {manage && <SubmitButton className="mt-4">Save hours</SubmitButton>}
               </fieldset>
             </ActionForm>
@@ -83,7 +87,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/admin/s
 
           <div className="space-y-6 xl:col-span-2">
             {manage && (
-              <Card title="Block dates / times">
+              <Card title="Block dates / times (leave, day off, closure)">
                 <ActionForm action={addBlock} resetOnSuccess className="space-y-3">
                   <Field label="Who" name="who" hint="Choose a doctor for holidays or a day off: the clinic stays open.">
                     <select name="who" id="who" className={inputCls} defaultValue={`clinic:${locId}`}>

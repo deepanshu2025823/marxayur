@@ -89,7 +89,7 @@ export async function forgotPasswordAction(_: AuthState, fd: FormData): Promise<
       subject: "Reset your Marx Ayur password",
       html: emailLayout(
         "Reset your password",
-        `<p>Hello ${user.name},</p><p>Click the button below to set a new password. This link expires in 1 hour.</p><p><a href="${link}" style="display:inline-block;background:#127345;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Reset password</a></p><p style="color:#5d6b62;font-size:12px">If you didn't request this, you can ignore this email.</p>`,
+        `<p>Hello ${user.name},</p><p>Click the button below to set a new password. This link expires in 1 hour.</p><p><a href="${link}" style="display:inline-block;background:#b85c38;color:#fff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Reset password</a></p><p style="color:#5d6b62;font-size:12px">If you didn't request this, you can ignore this email.</p>`,
       ),
     });
   } catch (e) {

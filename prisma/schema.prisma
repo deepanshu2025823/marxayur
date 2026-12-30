@@ -260,37 +260,39 @@ model Post {
 }
 
 model Location {
-  id           Int            @id @default(autoincrement())
-  slug         String         @unique @db.VarChar(120)
-  name         String         @db.VarChar(160) // "Walsall Branch"
-  shortName    String         @db.VarChar(120) // "Walsall, Birmingham"
-  address      String         @db.VarChar(500)
-  shortAddress String?        @db.VarChar(255)
-  city         String?        @db.VarChar(120)
-  postcode     String?        @db.VarChar(20)
-  landline     String?        @db.VarChar(40)
-  mobile       String?        @db.VarChar(40)
-  whatsapp     String?        @db.VarChar(40)
-  email        String?        @db.VarChar(191)
-  hoursText    String?        @db.VarChar(191)
-  mapEmbed     String?        @db.Text
-  mapLink      String?        @db.VarChar(500)
-  gcalId       String?        @db.VarChar(255) // Google Calendar ID for two-way sync
-  gcalIcalUrl  String?        @db.Text // secret iCal address (read-only fallback)
-  pageHref     String?        @db.VarChar(255)
-  lat          Float?
-  lng          Float?
-  facilities   Json?
-  sortOrder    Int            @default(0)
-  isActive     Boolean        @default(true)
-  workingHours WorkingHours[]
-  blockedSlots BlockedSlot[]
-  bookings     Booking[]
-  orders       BookingOrder[]
-  team         TeamMember[]
-  users        User[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  id             Int            @id @default(autoincrement())
+  slug           String         @unique @db.VarChar(120)
+  name           String         @db.VarChar(160) // "Walsall Branch"
+  shortName      String         @db.VarChar(120) // "Walsall, Birmingham"
+  address        String         @db.VarChar(500)
+  shortAddress   String?        @db.VarChar(255)
+  city           String?        @db.VarChar(120)
+  postcode       String?        @db.VarChar(20)
+  landline       String?        @db.VarChar(40)
+  mobile         String?        @db.VarChar(40)
+  whatsapp       String?        @db.VarChar(40)
+  email          String?        @db.VarChar(191)
+  hoursText      String?        @db.VarChar(191)
+  mapEmbed       String?        @db.Text
+  mapLink        String?        @db.VarChar(500)
+  gcalId         String?        @db.VarChar(255) // Google Calendar ID for two-way sync
+  gcalIcalUrl    String?        @db.Text // secret iCal address (read-only fallback)
+  pageHref       String?        @db.VarChar(255)
+  lat            Float?
+  lng            Float?
+  facilities     Json?
+  sortOrder      Int            @default(0)
+  isActive       Boolean        @default(true)
+  bookingEnabled Boolean        @default(true) // false = shown on the site, but not offered in online booking
+  bookingNote    String?        @db.VarChar(500) // shown on the booking form, e.g. "Closed until 5 January"
+  workingHours   WorkingHours[]
+  blockedSlots   BlockedSlot[]
+  bookings       Booking[]
+  orders         BookingOrder[]
+  team           TeamMember[]
+  users          User[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
 }
 
 model TeamMember {
@@ -411,6 +413,7 @@ model Service {
   isActive      Boolean        @default(true)
   bookings      Booking[]
   orders        BookingOrder[]
+  packagePlans  PackagePlan[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 }
@@ -492,43 +495,48 @@ enum OrderStatus {
 
 /// What the customer buys: one or more sessions of a treatment. Every session is a Booking.
 model BookingOrder {
-  id              Int         @id @default(autoincrement())
-  reference       String      @unique @db.VarChar(20)
-  accessToken     String      @db.VarChar(64) // lets the customer return to an unpaid checkout
+  id              Int          @id @default(autoincrement())
+  reference       String       @unique @db.VarChar(20)
+  accessToken     String       @db.VarChar(64) // lets the customer return to an unpaid checkout
   customerId      Int
-  customer        Customer    @relation(fields: [customerId], references: [id])
-  contactEmail    String?     @db.VarChar(191)
-  patientGender   String?     @db.VarChar(10)
+  customer        Customer     @relation(fields: [customerId], references: [id])
+  contactEmail    String?      @db.VarChar(191)
+  patientGender   String?      @db.VarChar(10)
   serviceId       Int?
-  service         Service?    @relation(fields: [serviceId], references: [id], onDelete: SetNull)
-  serviceName     String      @db.VarChar(191)
+  service         Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  serviceName     String       @db.VarChar(191)
   locationId      Int
-  location        Location    @relation(fields: [locationId], references: [id])
-  sessionsPaid    Int         @default(1)
-  sessionsFree    Int         @default(0)
-  unitPrice       Decimal?    @db.Decimal(10, 2)
-  discount        Decimal     @default(0) @db.Decimal(10, 2)
-  total           Decimal?    @db.Decimal(10, 2)
+  location        Location     @relation(fields: [locationId], references: [id])
+  sessionsPaid    Int          @default(1)
+  sessionsFree    Int          @default(0)
+  unitPrice       Decimal?     @db.Decimal(10, 2)
+  discount        Decimal      @default(0) @db.Decimal(10, 2)
+  total           Decimal?     @db.Decimal(10, 2)
   promoId         Int?
-  promo           PromoCode?  @relation(fields: [promoId], references: [id], onDelete: SetNull)
-  promoCode       String?     @db.VarChar(40)
-  status          OrderStatus @default(ACTIVE)
-  stripeSessionId String?     @unique @db.VarChar(191)
-  stripePaymentId String?     @db.VarChar(191)
-  checkoutUrl     String?     @db.Text
+  promo           PromoCode?   @relation(fields: [promoId], references: [id], onDelete: SetNull)
+  promoCode       String?      @db.VarChar(40)
+  packageId       Int?
+  package         PackagePlan? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  packageName     String?      @db.VarChar(160) // snapshot: "Gold Package"
+  expiresAt       DateTime? // package sessions must be used by this date
+  status          OrderStatus  @default(ACTIVE)
+  stripeSessionId String?      @unique @db.VarChar(191)
+  stripePaymentId String?      @db.VarChar(191)
+  checkoutUrl     String?      @db.Text
   holdUntil       DateTime?
-  cancelReason    String?     @db.Text
-  cancelRefund    Decimal?    @db.Decimal(10, 2)
+  cancelReason    String?      @db.Text
+  cancelRefund    Decimal?     @db.Decimal(10, 2)
   cancelledById   Int?
   cancelledAt     DateTime?
   bookings        Booking[]
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
 
   @@index([customerId])
   @@index([serviceId])
   @@index([locationId])
   @@index([promoId])
+  @@index([packageId])
   @@index([contactEmail])
   @@index([status, holdUntil])
 }
@@ -710,4 +718,26 @@ model HealthIntake {
   updatedAt   DateTime @updatedAt
 
   @@index([customerId])
+}
+
+/// A fixed bundle the customer buys at once: N sessions of one treatment, used within a number of months.
+model PackagePlan {
+  id             Int            @id @default(autoincrement())
+  name           String         @db.VarChar(160) // "Gold Package"
+  includes       String?        @db.VarChar(255) // "Full Body Massage + Herbal Bundles with Steam Bath"
+  description    String?        @db.Text
+  serviceId      Int
+  service        Service        @relation(fields: [serviceId], references: [id])
+  sessions       Int
+  validityMonths Int            @default(3)
+  regularPrice   Decimal?       @db.Decimal(10, 2) // shown struck through
+  price          Decimal        @db.Decimal(10, 2) // what the customer pays for the whole package
+  persons        Int            @default(1) // 2 = couple's package
+  isActive       Boolean        @default(true)
+  sortOrder      Int            @default(0)
+  orders         BookingOrder[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([serviceId])
 }
