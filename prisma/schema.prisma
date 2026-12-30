@@ -81,6 +81,7 @@ model User {
   lastLoginAt      DateTime?
   totpSecret       String?          @db.VarChar(255) // encrypted; set once 2FA is turned on
   totpEnabledAt    DateTime?
+  calendarFeedKey  String?          @db.VarChar(64) // secret part of the user's private calendar feed link
   resetToken       String?          @db.VarChar(191)
   resetTokenExpiry DateTime?
   locationId       Int?

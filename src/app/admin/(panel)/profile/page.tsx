@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { CalendarFeedCard } from "@/components/calendar/CalendarFeedCard";
 import { Badge, Card, Field, Input, PageHeader } from "@/components/admin/ui";
 import { ActionForm, SubmitButton } from "@/components/admin/client";
 import { fmtDate } from "@/lib/utils";
@@ -96,6 +97,7 @@ export default async function Page() {
             </div>
           )}
         </Card>
+        <CalendarFeedCard userId={me.id} className="lg:col-span-2" />
       </div>
     </>
   );

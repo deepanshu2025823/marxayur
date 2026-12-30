@@ -26,11 +26,11 @@ export type CalEvent = {
   cancelled?: boolean;
 };
 
-const utc = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-const text = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+export const utc = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export const text = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 /** RFC 5545 line folding: 75 octets, continuation lines start with a space. */
-function fold(line: string) {
+export function fold(line: string) {
   const out: string[] = [];
   let cur = "";
   let bytes = 0;

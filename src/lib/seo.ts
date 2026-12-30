@@ -124,7 +124,7 @@ export async function buildJsonLd(
         parentOrganization: { "@id": orgId },
         address: { "@type": "PostalAddress", streetAddress: l.address, addressLocality: l.city || undefined, postalCode: l.postcode || undefined, addressCountry: "GB" },
         ...(l.lat && l.lng ? { geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng } } : {}),
-        openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "10:00", closes: "20:00" }],
+        openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "10:00", closes: "19:30" }],
       });
     }
   }

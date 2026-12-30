@@ -3,6 +3,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { CalendarView } from "@/components/calendar/CalendarView";
+import { CalendarFeedCard } from "@/components/calendar/CalendarFeedCard";
 import { Icon } from "@/components/ui/Icon";
 
 export const metadata: Metadata = { title: "My calendar" };
@@ -23,6 +24,9 @@ export default async function DoctorHome({ searchParams }: PageProps<"/doctor">)
           <Icon name="list" /> See all my appointments as a list
         </Link>
       </p>
+      <div className="mt-6">
+        <CalendarFeedCard userId={user.id} />
+      </div>
     </>
   );
 }

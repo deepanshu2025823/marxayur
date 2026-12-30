@@ -121,14 +121,22 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!seenIsFresh(jar.get(SEEN_COOKIE)?.value, token)) return null; // idle for too long
   const hit = AUTH_CACHE.get(payload.uid);
   if (hit && hit.sv === payload.sv && hit.exp > Date.now()) return hit.user;
+  const loaded = await loadSessionUser(payload.uid);
+  if (!loaded || loaded.sessionVersion !== payload.sv) return null;
+  AUTH_CACHE.set(payload.uid, { sv: loaded.sessionVersion, exp: Date.now() + AUTH_TTL, user: loaded.user });
+  return loaded.user;
+});
+
+/** Loads an active staff user with their effective permissions (no session checks). */
+export async function loadSessionUser(id: number): Promise<{ user: SessionUser; sessionVersion: number } | null> {
   const user = await db.user.findUnique({
-    where: { id: payload.uid },
+    where: { id },
     include: {
       role: { include: { permissions: { include: { permission: true } } } },
       permissions: { include: { permission: true } },
     },
   });
-  if (!user || !user.isActive || user.sessionVersion !== payload.sv) return null;
+  if (!user || !user.isActive) return null;
 
   const isSuperAdmin = user.role.key === "SUPER_ADMIN";
   let perms: Set<string>;
@@ -154,9 +162,8 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     isSuperAdmin,
     permissions: perms,
   };
-  AUTH_CACHE.set(user.id, { sv: user.sessionVersion, exp: Date.now() + AUTH_TTL, user: sessionUser });
-  return sessionUser;
-});
+  return { user: sessionUser, sessionVersion: user.sessionVersion };
+}
 
 export function can(user: SessionUser | null | undefined, perm: string) {
   if (!user) return false;

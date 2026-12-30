@@ -10,6 +10,7 @@ import { audit } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { verifyTotp } from "@/lib/totp";
+import { newFeedKey } from "@/lib/calendar-feed";
 
 export async function updateProfile(_: ActionState, f: FormData): Promise<ActionState> {
   try {
@@ -83,6 +84,37 @@ export async function disableTwoFactor(_: ActionState, f: FormData): Promise<Act
     await audit(user, "auth.2fa_disabled", "user", user.id, `${row.email} turned off two-factor sign-in`);
     revalidatePath("/admin/profile/");
     return { ok: true, message: "Two-factor sign-in is off." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Create or reset the private calendar feed link (the old link stops working at once). */
+export async function resetCalendarFeed(_: ActionState): Promise<ActionState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: "Not signed in" };
+    const had = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { calendarFeedKey: true } });
+    await db.user.update({ where: { id: user.id }, data: { calendarFeedKey: newFeedKey() } });
+    await audit(user, had.calendarFeedKey ? "calendar.feed_reset" : "calendar.feed_created", "user", user.id, `${user.email} ${had.calendarFeedKey ? "reset" : "created"} their calendar feed link`);
+    revalidatePath("/admin/profile/");
+    revalidatePath("/doctor/");
+    return { ok: true, message: had.calendarFeedKey ? "New link created. The old link no longer works – add the new one to your calendar." : "Calendar link created." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Turn the calendar feed off. */
+export async function removeCalendarFeed(_: ActionState): Promise<ActionState> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: "Not signed in" };
+    await db.user.update({ where: { id: user.id }, data: { calendarFeedKey: null } });
+    await audit(user, "calendar.feed_removed", "user", user.id, `${user.email} turned off their calendar feed link`);
+    revalidatePath("/admin/profile/");
+    revalidatePath("/doctor/");
+    return { ok: true, message: "Calendar link turned off." };
   } catch (e) {
     return toActionError(e);
   }

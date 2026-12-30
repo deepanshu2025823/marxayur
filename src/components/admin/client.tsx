@@ -410,3 +410,27 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     </div>
   );
 }
+
+/** Read-only link with a Copy button. */
+export function CopyField({ value, label }: { value: string; label?: string }) {
+  return (
+    <div className="flex items-stretch gap-2">
+      <input readOnly value={value} aria-label={label ?? "Link"} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-line bg-gray-50 px-3 py-2 font-mono text-xs text-ink" />
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            toast("Link copied");
+          } catch {
+            toast("Copy failed – select the link and copy it", "err");
+          }
+        }}
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 text-sm font-semibold text-white transition hover:bg-brand-700"
+      >
+        <Icon name="content_copy" className="text-base" />
+        Copy
+      </button>
+    </div>
+  );
+}

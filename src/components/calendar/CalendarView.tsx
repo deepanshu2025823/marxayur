@@ -396,11 +396,16 @@ export async function CalendarView({ user, sp, panel }: { user: SessionUser; sp:
         icon="calendar_month"
         description={`${inRange} appointment${inRange === 1 ? "" : "s"} ${view === "day" ? "on this day" : weekly ? "this week" : "this month"}`}
         actions={
-          canCreate ? (
-            <LinkBtn href="/admin/bookings/new/" icon="add" className="h-11">
-              New booking
+          <>
+            <LinkBtn href={own ? "#calendar-feed" : "/admin/profile/#calendar-feed"} icon="sync" variant="secondary" className="h-11">
+              Sync to my phone calendar
             </LinkBtn>
-          ) : null
+            {canCreate && (
+              <LinkBtn href="/admin/bookings/new/" icon="add" className="h-11">
+                New booking
+              </LinkBtn>
+            )}
+          </>
         }
       />
 
