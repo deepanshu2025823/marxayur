@@ -51,10 +51,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         </div>
       )}
       <Header nav={menus.header} branches={branches} logo={g.logo} logoAlt={g.logoAlt} siteName={g.siteName} cta={g.headerCta} consultTitle={g.consultTitle} />
-      <main id="main" className="pb-20 lg:pb-0">
+      <main id="main">
         {children}
       </main>
       <Footer g={g} quick={menus.footer} legal={menus.legal} locations={locations} />
+      {/* room for the mobile bottom bar, in the footer colour so no white strip shows */}
+      <div aria-hidden="true" className="h-20 bg-brand-600 lg:hidden" />
       {menus.bottom.length > 0 && <BottomNav items={menus.bottom} />}
       {g.whatsappFloat && <WhatsAppFloat branches={branches} />}
       <PwaInstall enabled={pwa.installPrompt} appName={pwa.shortName} />

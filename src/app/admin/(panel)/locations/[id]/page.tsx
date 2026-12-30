@@ -97,6 +97,9 @@ export default async function Page({ params }: IdProps) {
           <Card title="Status">
             <Toggle name="isActive" label="Active" defaultChecked={r?.isActive ?? true} hint="Inactive clinics are hidden and can't take bookings." />
             <Toggle name="bookingEnabled" label="Takes online bookings" defaultChecked={r?.bookingEnabled ?? true} hint="Turn off to remove this clinic from the booking form (the clinic page stays on the website)." />
+            <Field label="Last date for bookings" name="bookingUntil" hint="Leave empty for no end date. No bookings (online or from admin) can be made for any day after this date.">
+              <Input type="date" name="bookingUntil" defaultValue={r?.bookingUntil ? r.bookingUntil.toISOString().slice(0, 10) : ""} />
+            </Field>
             <Field label="Booking note" name="bookingNote" hint="Shown on the booking form next to this clinic (or, when online booking is off, as the reason). Max 500 characters.">
               <Textarea name="bookingNote" rows={3} maxLength={500} defaultValue={r?.bookingNote ?? ""} placeholder="e.g. Closed for refurbishment until 10 January – please book at Northampton." />
             </Field>

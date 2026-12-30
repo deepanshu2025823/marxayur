@@ -34,6 +34,7 @@ const schema = z.object({
   isActive: z.boolean(),
   bookingEnabled: z.boolean(),
   bookingNote: o(500),
+  bookingUntil: z.date().nullable(),
 });
 
 /** Accept either a full <iframe …src="…"> snippet or a bare URL; store the URL. */
@@ -71,6 +72,7 @@ export const saveLocation = guarded(["locations.create", "locations.edit"], asyn
     isActive: fd.bool(f, "isActive"),
     bookingEnabled: fd.bool(f, "bookingEnabled"),
     bookingNote: fd.opt(f, "bookingNote"),
+    bookingUntil: ((v) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00Z`) : null))(fd.opt(f, "bookingUntil")),
   });
   if (data.mapEmbed && !/^https:\/\/(www\.)?google\.[a-z.]+\/maps/.test(data.mapEmbed)) return { ok: false, error: "Map embed must be a Google Maps embed URL.", fieldErrors: { mapEmbed: "Invalid" } };
   if (data.gcalIcalUrl && !/^(https|webcal):\/\/calendar\.google\.com\/calendar\/ical\//i.test(data.gcalIcalUrl))

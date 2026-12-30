@@ -286,6 +286,7 @@ model Location {
   isActive       Boolean        @default(true)
   bookingEnabled Boolean        @default(true) // false = shown on the site, but not offered in online booking
   bookingNote    String?        @db.VarChar(500) // shown on the booking form, e.g. "Closed until 5 January"
+  bookingUntil   DateTime?      @db.Date // last day that can be booked; every later day is closed
   workingHours   WorkingHours[]
   blockedSlots   BlockedSlot[]
   bookings       Booking[]

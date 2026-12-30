@@ -56,13 +56,14 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
   const wanted = ref && orders.some((o) => o.bookings.some((b) => b.reference === ref));
   const list = wanted ? [...orders].sort((a, b) => Number(b.bookings.some((x) => x.reference === ref)) - Number(a.bookings.some((x) => x.reference === ref))) : orders;
 
+  const signingIn = !c || !!(ref && !wanted);
   return (
-    <section className="bg-cream pb-16 pt-10 sm:pt-14">
+    <section className={cn("bg-cream", signingIn ? "pb-20 pt-14 sm:pb-24 sm:pt-20" : "pb-16 pt-10 sm:pt-14")}>
       <div className="container-x">
         <div className="mx-auto max-w-4xl">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow">Your account</p>
+          <div className={cn("mb-8 flex flex-wrap items-end gap-4", signingIn ? "justify-center text-center" : "justify-between")}>
+            <div className={cn(signingIn && "mx-auto max-w-lg")}>
+              <p className={cn("eyebrow", signingIn && "justify-center")}>Your account</p>
               <h1 className="h-section mt-3">My bookings</h1>
               {!c && <p className="lead mt-3">See your appointments, move a session or ask to cancel it.</p>}
             </div>
@@ -92,7 +93,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/account"
             </div>
           )}
 
-          {!c || (ref && !wanted) ? (
+          {signingIn ? (
             <>
               <SignIn initialRef={ref} byEmail={emailReady()} />
               {c && orders.length > 0 && (

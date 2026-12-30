@@ -116,9 +116,13 @@ export async function computeSlots(client: Tx, opts: SlotQuery): Promise<{ open:
       },
       select: { time: true, durationMin: true, locationId: true, practitionerId: true },
     }),
-    client.location.findUnique({ where: { id: locationId }, select: { id: true, gcalId: true, gcalIcalUrl: true } }),
+    client.location.findUnique({ where: { id: locationId }, select: { id: true, gcalId: true, gcalIcalUrl: true, bookingUntil: true } }),
     client.teamMember.findMany({ where: { locationId, isActive: true, isBookable: true }, select: { id: true, gender: true, weekHours: true } }),
   ]);
+  if (loc?.bookingUntil && day.getTime() > loc.bookingUntil.getTime()) {
+    const last = loc.bookingUntil.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    return { open: false, slots: [], closedReason: `This clinic is not taking bookings after ${last}` };
+  }
   if (!rules.isOpen) return { open: false, slots: [], closedReason: "Clinic closed on this day" };
   const clinicBlocks = blocked.filter((b) => !b.teamMemberId);
   const fullDay = clinicBlocks.find((b) => !b.startTime);

@@ -127,8 +127,19 @@ export function Header({
           </nav>
 
           <div className="ml-auto flex items-center gap-2 lg:ml-2">
+            {/* Client login / manage my booking */}
+            <Link
+              href="/account/"
+              aria-current={active("/account/") ? "page" : undefined}
+              title="Log in to view or manage your bookings"
+              className={cn("hidden min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[15px] font-medium transition hover:text-brand-600 lg:flex", active("/account/") ? "text-brand-600" : "text-ink/80")}
+            >
+              <Icon name="account_circle" className="text-[22px] text-brand-600" />
+              <span className="hidden xl:inline">My bookings</span>
+              <span className="sr-only xl:hidden">My bookings</span>
+            </Link>
             {/* Consultation phones */}
-            <div className="group relative hidden xl:block">
+            <div className="group relative hidden 2xl:block">
               <button className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-soft transition hover:border-brand-600 hover:text-brand-600">
                 <Icon name="call" className="text-brand-600" /> {consultTitle}
                 <Icon name="expand_more" className="text-lg transition group-hover:rotate-180" />
@@ -151,6 +162,9 @@ export function Header({
             </div>
             <Link href={cta.href} className="btn hidden !min-h-10 whitespace-nowrap !rounded-[10px] bg-brand-600 !px-5 text-white shadow-soft hover:bg-brand-700 sm:inline-flex">
               <Icon name="event_available" /> {cta.label}
+            </Link>
+            <Link href="/account/" className="grid size-11 place-items-center rounded-full bg-white text-brand-600 shadow-soft ring-1 ring-line lg:hidden" aria-label="My bookings – log in">
+              <Icon name="account_circle" />
             </Link>
             <a href={telHref(branches[0]?.landline || branches[0]?.mobile)} className="grid size-11 place-items-center rounded-full bg-white text-brand-600 shadow-soft ring-1 ring-line lg:hidden" aria-label="Call us">
               <Icon name="call" />
@@ -208,6 +222,14 @@ export function Header({
                 </li>
               ))}
             </ul>
+            <Link href="/account/" className="mt-4 flex items-center gap-3 rounded-xl border border-line px-3 py-3 font-semibold hover:bg-brand-50">
+              <Icon name="account_circle" className="text-brand-600" />
+              <span>
+                My bookings
+                <span className="block text-xs font-normal text-muted">Log in to view, reschedule or cancel</span>
+              </span>
+              <Icon name="chevron_right" className="ml-auto text-muted" />
+            </Link>
             <div className="mt-6 rounded-2xl bg-cream p-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gold-600">{consultTitle}</p>
               <ul className="space-y-2">
