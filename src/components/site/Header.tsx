@@ -180,7 +180,7 @@ export function Header({
       <div className={cn("fixed inset-0 z-[60] lg:hidden", open ? "visible" : "invisible")} inert={!open}>
         <div className={cn("absolute inset-0 bg-ink/40 backdrop-blur-sm transition-opacity", open ? "opacity-100" : "opacity-0")} onClick={() => setOpen(false)} />
         <aside
-          className={cn("absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-white shadow-2xl transition-transform duration-300", open ? "translate-x-0" : "translate-x-full")}
+          className={cn("absolute right-0 top-0 flex h-[100dvh] w-[88%] max-w-sm flex-col bg-white shadow-2xl transition-transform duration-300", open ? "translate-x-0" : "translate-x-full")}
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
@@ -191,7 +191,7 @@ export function Header({
               <Icon name="close" />
             </button>
           </div>
-          <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Mobile">
+          <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4" aria-label="Mobile">
             <ul className="space-y-1">
               {nav.map((item) => (
                 <li key={item.id}>
@@ -222,14 +222,6 @@ export function Header({
                 </li>
               ))}
             </ul>
-            <Link href="/account/" className="mt-4 flex items-center gap-3 rounded-xl border border-line px-3 py-3 font-semibold hover:bg-brand-50">
-              <Icon name="account_circle" className="text-brand-600" />
-              <span>
-                My bookings
-                <span className="block text-xs font-normal text-muted">Log in to view, reschedule or cancel</span>
-              </span>
-              <Icon name="chevron_right" className="ml-auto text-muted" />
-            </Link>
             <div className="mt-6 rounded-2xl bg-cream p-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gold-600">{consultTitle}</p>
               <ul className="space-y-2">
@@ -247,8 +239,11 @@ export function Header({
               </ul>
             </div>
           </nav>
-          <div className="pb-safe border-t border-line p-4">
-            <Link href={cta.href} className="btn btn-primary w-full">
+          <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-line bg-white px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <Link href="/account/" className="btn btn-outline w-full !px-3">
+              <Icon name="account_circle" /> My bookings
+            </Link>
+            <Link href={cta.href} className="btn btn-primary w-full !px-3">
               <Icon name="event_available" /> {cta.label}
             </Link>
           </div>
